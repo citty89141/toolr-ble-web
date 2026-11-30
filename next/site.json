@@ -18,7 +18,7 @@
       "name": "分析",
       "path": "analyzer/",
       "repo": "tool_r tools/toolr_analyzer.html（std）",
-      "commit": "84c38e5",
+      "commit": "ad57903",
       "version": "V1.14"
     },
     "ota": {

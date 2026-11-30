@@ -221,7 +221,9 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
   .tabs button { padding: 0 4px; justify-content: center; }
   .wrap { padding: 10px 12px 24px; gap: 12px; }
   .card { padding: 14px 12px; }
-  #panel-overview, #panel-battery { gap: 12px !important; }
+  #panel-overview, #panel-battery, #panel-ride { gap: 12px !important; }
+  .viewrow { margin-bottom: 6px; }
+  .viewsw { flex: 1 1 0; }
   .verdicts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .verdict { min-height: 0; padding: 10px 12px; gap: 4px; }
   .verdict .vb { font-size: 18px; }
@@ -246,6 +248,39 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
   #elevBox { height: 150px !important; }
   #alignCard { order: 2; }
 }
+/* views 騎乘 / 工程 / 產線: one page, the view picks the audience. data-aud="ride" / "eng" / "qc" (space separated) =
+   shown only in those views; elements without data-aud show in every view. :root[data-view] is set by the script. */
+:root[data-view="ride"] [data-aud]:not([data-aud~="ride"]),
+:root[data-view="eng"] [data-aud]:not([data-aud~="eng"]),
+:root[data-view="qc"] [data-aud]:not([data-aud~="qc"]) { display: none !important; }
+:root[data-view="ride"] #tab-route { order: 1; }   /* 騎乘 tab order: 這趟 | 路線 | 電池 */
+:root[data-view="ride"] #tab-battery { order: 2; }
+.viewrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.viewsw { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--sub); border: 1px solid var(--line); }
+.viewsw button { min-height: 34px; padding: 0 22px; border: 0; border-radius: 7px; background: none; color: var(--text2); justify-content: center; font-size: 14px; }
+.viewsw button:hover { background: var(--accent-bg); }
+.viewsw button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.viewsw button:focus-visible, #backRide:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#backRide { min-height: 34px; }
+/* 騎乘 view: trip health line, assist level bars, small fixed charts */
+.rhealth { border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.rhealth .rh { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.rhealth .rh > span:nth-child(2) { flex: 1 1 0; min-width: 0; }
+.rhealth .rh b { display: block; font-size: 15px; color: var(--text); }
+.rhealth .dot { width: 26px; height: 26px; border-radius: 13px; flex: none; display: grid; place-items: center; font-weight: 800; color: var(--panel); }
+.rhealth.ok { background: var(--okbg); color: var(--ok); } .rhealth.ok .dot { background: var(--okdot); }
+.rhealth.warn { background: var(--warnbg); color: var(--warn); } .rhealth.warn .dot { background: var(--warndot); }
+.rhealth.na { background: var(--panel); color: var(--muted); border: 1px solid var(--line); } .rhealth.na .dot { background: var(--c8); }
+.rhealth .err { background: var(--panel); color: var(--text); }
+.lvrows { display: flex; flex-direction: column; gap: 8px; }
+.lvrow { display: grid; grid-template-columns: minmax(48px, max-content) minmax(0, 1fr) max-content; gap: 10px; align-items: center; font-size: 13px; color: var(--text2); }
+.lvrow .lvbar { height: 10px; border-radius: 5px; background: var(--line2); overflow: hidden; }
+.lvrow .lvbar i { display: block; height: 100%; border-radius: 5px; background: var(--c1); }
+.lvrow .mono { font-size: 12px; }
+.mctool { display: flex; flex-wrap: wrap; gap: 6px; }
+.mctool button { min-width: 40px; justify-content: center; padding: 0 10px; }
+.mcharts .ctitle { font-size: 13px; font-weight: 700; color: var(--text2); margin: 10px 0 0 2px; }
+.mcharts .u-legend { font-size: 12px; }
 </style>
 </head>
 <body>
@@ -263,11 +298,21 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
         <button id="exportReport" class="primary" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>匯出<span class="wide">報告</span></button>
       </div>
     </div>
+    <div class="viewrow" id="viewRow" hidden>
+      <div class="viewsw" role="group" aria-label="檢視">
+        <button type="button" data-v="ride" aria-pressed="false">騎乘</button>
+        <button type="button" data-v="eng" aria-pressed="false">工程</button>
+        <!-- 產線 (QC report from the phone App) plugs in here: unhide this button once VIEWS.qc in the script is filled -->
+        <button type="button" data-v="qc" aria-pressed="false" hidden>產線</button>
+      </div>
+      <button type="button" id="backRide" hidden>← 回到騎乘</button>
+    </div>
     <div class="tabs" role="tablist" aria-label="分析畫面" id="tabs" hidden>
-      <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">總覽</button>
-      <button type="button" role="tab" id="tab-timeline" aria-controls="panel-timeline" aria-selected="false">時間軸與雙踏</button>
-      <button type="button" role="tab" id="tab-battery" aria-controls="panel-battery" aria-selected="false">電池<span class="wide">健康</span></button>
-      <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" hidden><span class="wide">GPS </span>路線</button>
+      <button type="button" role="tab" id="tab-ride" aria-controls="panel-ride" aria-selected="false" data-aud="ride">這趟</button>
+      <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-aud="eng">總覽</button>
+      <button type="button" role="tab" id="tab-timeline" aria-controls="panel-timeline" aria-selected="false" data-aud="eng">時間軸與雙踏</button>
+      <button type="button" role="tab" id="tab-battery" aria-controls="panel-battery" aria-selected="false">電池<span class="wide" data-aud="eng">健康</span></button>
+      <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" hidden><span class="wide" data-aud="eng">GPS </span>路線</button>
     </div>
   </div>
 </header>
@@ -277,8 +322,43 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
 
   <div id="report" hidden>
     <div class="filemeta" id="fileMeta"></div>
+    <!-- ================= 騎乘：這趟 (rider view) ================= -->
+    <section id="panel-ride" role="tabpanel" aria-labelledby="tab-ride" data-aud="ride" hidden style="display:flex;flex-direction:column;gap:20px">
+      <div class="rhealth" id="rideHealth" role="status"></div>
+      <section class="ridesec" id="rideAvgCard" aria-labelledby="rideavgh" hidden>
+        <div class="cardhead">
+          <h2 id="rideavgh">騎乘數據</h2>
+          <span class="grow"></span>
+          <span class="help" id="rideAvgMeta"></span>
+        </div>
+        <div class="ride" id="rideTiles"></div>
+      </section>
+      <section class="card" id="rideLvCard" aria-labelledby="ridelvh" hidden>
+        <h2 id="ridelvh">各段位用了多久</h2>
+        <span class="help" id="rideLvNote">只算車子在動的時間</span>
+        <div class="lvrows" id="rideLv"></div>
+      </section>
+      <section class="card" id="rideChartCard" aria-labelledby="ridechh" hidden>
+        <div class="cardhead"><h2 id="ridechh">這趟的曲線</h2><span class="grow"></span><button type="button" id="rideToEng">在工程看完整時間軸</button></div>
+        <div class="mctool" role="toolbar" aria-label="曲線範圍" data-mc="ride"></div>
+        <div class="mcharts" id="rideCharts"></div>
+        <span class="help">拖曳 = 放大 · 滾輪 = 縮放 · 雙擊 = 看全部</span>
+      </section>
+      <section class="card" id="rideMarkCard" aria-labelledby="ridemkh" hidden>
+        <h2 id="ridemkh">你按的標記 <span class="help" id="rideMarkN"></span></h2>
+        <span class="help">錄製中按 S2 留下的時間點（異常通常在按下前幾秒）。點一下，上面的曲線跳到那裡</span>
+        <div class="rlist" id="rideMarkList"></div>
+      </section>
+      <section class="card" id="rideUseCard" aria-labelledby="rideuseh" hidden>
+        <h2 id="rideuseh">用電</h2>
+        <div class="rlist" id="rideUseList"></div>
+        <span class="help" id="rideUseNote"></span>
+      </section>
+      <p class="help" id="rideEmpty" hidden>這個檔沒有騎乘資料（車速、功率、電量都沒有）。完整的解碼結果請切到「工程」。</p>
+    </section>
+
     <!-- ================= 總覽 ================= -->
-    <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" style="display:flex;flex-direction:column;gap:20px">
+    <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" data-aud="eng" style="display:flex;flex-direction:column;gap:20px">
       <div class="verdicts" id="verdicts" aria-label="總覽判讀"></div>
 
       <section class="ridesec" id="avgCard" aria-labelledby="avgh">
@@ -366,7 +446,7 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
     </section>
 
     <!-- ================= 時間軸 ================= -->
-    <section id="panel-timeline" role="tabpanel" aria-labelledby="tab-timeline" hidden>
+    <section id="panel-timeline" role="tabpanel" aria-labelledby="tab-timeline" data-aud="eng" hidden>
       <div class="tl">
         <div class="tl-main card" style="gap:6px">
           <div id="nav" role="toolbar" aria-label="時間範圍">
@@ -460,12 +540,29 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
 
     <!-- ================= 電池健康 ================= -->
     <section id="panel-battery" role="tabpanel" aria-labelledby="tab-battery" hidden style="flex-direction:column;gap:20px">
-      <div class="srclegend">
+      <!-- 騎乘 view: what the rider cares about (charge used, voltage over the ride, pack health); the 工程 cards follow -->
+      <section class="card" id="rideBatUse" aria-labelledby="rbuseh" data-aud="ride" hidden>
+        <h2 id="rbuseh">用電</h2>
+        <div class="rlist" id="rideBatUseList"></div>
+        <span class="help" id="rideBatUseNote"></span>
+      </section>
+      <section class="card" id="rideBatChartCard" aria-labelledby="rbch" data-aud="ride" hidden>
+        <div class="cardhead"><h2 id="rbch">電量與電壓</h2><span class="grow"></span>
+          <div class="mctool" role="toolbar" aria-label="曲線範圍" data-mc="bat"></div></div>
+        <div class="mcharts" id="rideBatCharts"></div>
+        <span class="help">拖曳 = 放大 · 滾輪 = 縮放 · 雙擊 = 看全部</span>
+      </section>
+      <section class="card" id="rideBatInfo" aria-labelledby="rbih" data-aud="ride" hidden>
+        <h2 id="rbih">電池狀況</h2>
+        <span class="help">電池自己回報的數字</span>
+        <div class="rlist" id="rideBatInfoList"></div>
+      </section>
+      <div class="srclegend" data-aud="eng">
         <span><span class="chip bc">廣播</span>電池自己每 100 / 500 ms 送，RAW 模式一定錄得到</span>
         <span><span class="chip rq">詢問</span>要有人發讀取請求才會出現（ToolR V1.12 RAW 模式開始時以儀表 0x30 身分讀一次）</span>
       </div>
-      <div class="bats" id="bats"></div>
-      <section class="card" id="balCard" aria-labelledby="balh">
+      <div class="bats" id="bats" data-aud="eng"></div>
+      <section class="card" id="balCard" aria-labelledby="balh" data-aud="eng">
         <div class="cardhead"><h2 id="balh">多電池平衡</h2><span class="help" id="balInfo"></span></div>
         <div id="balChart"></div>
       </section>
@@ -488,9 +585,10 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
             <div class="map elev" id="elevBox" style="height:200px" aria-labelledby="elevh"></div>
           </div>
           <div class="maplegend" id="mapLegend"></div>
-          <span class="help">滑鼠移到路線或剖面上 = 時間軸游標跟著動 · 點一下 = 時間軸跳到那個時間 · 粗線（剖面是深色）= 時間軸目前畫面的範圍 · 地圖滾輪縮放、拖曳平移、雙擊放大 · 剖面橫軸是 GPS 距離，海拔取前後 40 m 平均</span>
+          <span class="help" data-aud="ride">地圖滾輪縮放、拖曳平移、雙擊放大 · 剖面橫軸是 GPS 距離，海拔取前後 40 m 平均</span>
+          <span class="help" data-aud="eng">滑鼠移到路線或剖面上 = 時間軸游標跟著動 · 點一下 = 時間軸跳到那個時間 · 粗線（剖面是深色）= 時間軸目前畫面的範圍 · 地圖滾輪縮放、拖曳平移、雙擊放大 · 剖面橫軸是 GPS 距離，海拔取前後 40 m 平均</span>
         </div>
-        <aside class="tl-side">
+        <aside class="tl-side" data-aud="eng">
           <section class="card" id="alignCard" aria-labelledby="alignh">
             <h2 id="alignh">GPS 時間對齊</h2>
             <span class="help" id="gpsSrc"></span>
@@ -2043,6 +2141,7 @@ function mapHover(t) {
 }
 // a map click centres the timeline on that moment (keeping the zoom, at most 2 min wide)
 function mapClick(t) {
+  if (VIEW !== "eng") return;   // 騎乘: the map is just a map, there is no timeline to move
   const c = S.charts[0]; if (!c) return;
   const w = Math.min(120, c.scales.x.max - c.scales.x.min);
   zoomTo(t - w / 2, t + w / 2);
@@ -2311,7 +2410,7 @@ function setGpsOff(off, manual) {
   G.off = +off.toFixed(2); G.manual = manual;
   if (manual) saveGpsOff(); else { try { localStorage.removeItem(gpsStore()); } catch (e) {} }
   deriveGps();
-  renderFileInfo(); renderSummary(); renderAvg(); renderGpsPanel(); renderChips(); rebuildKeepView(); buildSide();
+  renderFileInfo(); renderSummary(); renderAvg(); renderGpsPanel(); renderChips(); rebuildKeepView(); buildSide(); renderRide();
   for (const m of MAPS) m.setTrack(false);
 }
 
@@ -2385,7 +2484,7 @@ function rideSummary(a, b) {
     const tot = {}; let all = 0;
     const s = S.sig.ass, hold = holdOf("ass");
     for (let i = 0; i < s.t.length; i++) { const t = s.t[i]; if (t > b) break; const e = Math.min(i + 1 < s.t.length ? s.t[i + 1] : t, t + hold, b), st = Math.max(t, a); if (e <= st || (moving && !moving(t))) continue; tot[s.v[i]] = (tot[s.v[i]] || 0) + e - st; all += e - st; }
-    if (all > 0) assist = Object.entries(tot).sort((x, y) => +x[0] - +y[0]).map(([lv, w]) => ({ lv, pct: w / all * 100 }));
+    if (all > 0) assist = Object.entries(tot).sort((x, y) => +x[0] - +y[0]).map(([lv, w]) => ({ lv, pct: w / all * 100, w }));
     if (all > 0) tile("段位（行駛中時間比例）", Object.entries(tot).sort((x, y) => y[1] - x[1])[0][0] + " 段最多", Object.entries(tot).sort((x, y) => +x[0] - +y[0]).map(([lv, w]) => `${lv} 段 ${fx(w / all * 100, 0)}%`).join(" · "));
   }
   // per-signal table: whole-range average, while moving, while pedalling, min, max
@@ -2398,6 +2497,7 @@ function rideSummary(a, b) {
     if (!all) continue;
     out.rows.push({ k, label: S.sig[k].label, unit: S.sig[k].unit, all, mv, pd });
   }
+  Object.assign(out, { assist, pw, dist, batt });   // also read by the 騎乘 view
   out.groups = rideGroups(a, b, { mov, dist, distSrc: dG != null ? (gapKm >= 0.01 ? `GPS · 含斷訊直線 ${fx(gapKm, 2)} km` : "GPS") : "控制器車速積分", vMv, up, dn, pw, spdK, moving, batt, assist });
   return out;
 }
@@ -2494,7 +2594,7 @@ function renderAvg() {
   $("avgMeta").textContent = S.gps ? `整段 · 含 GPS（${S.gps.files.join("、")}）` : "整段 · 沒有 GPS 檔：距離用控制器車速積分";
   sumHtml(R, $("avgTiles"), $("avgTable"));
 }
-function viewRange() { const c = S.charts[0]; return c && c.scales.x.min != null ? [c.scales.x.min, c.scales.x.max] : [S.t0, S.t1]; }
+function viewRange() { if (VIEW !== "eng") return [S.t0, S.t1]; const c = S.charts[0]; return c && c.scales.x.min != null ? [c.scales.x.min, c.scales.x.max] : [S.t0, S.t1]; }
 function renderRange() {
   if (!S.gps) return;
   const [a, b] = S.rangeMode === "view" ? viewRange() : [S.t0, S.t1];
@@ -2859,25 +2959,264 @@ MAPS[0].legend = () => {
     (S.faults.some((f) => f.on && f.sev === "bad") ? `<span><i style="background:var(--baddot)"></i>故障出現</span>` : "") + (S.gps.gaps.length ? `<span>斷線處 = GPS 沒訊號</span>` : "");
 };
 
+// ================= 騎乘 view =================
+// The rider's page: a one-line 車況, the ride data, time per assist level, three fixed charts, the S2 marks and the
+// energy used. Everything comes from the same decode as 工程 (S.avg, S.errs, S.faults, S.rideMarks); nothing new is parsed.
+// Small fixed charts: one uPlot per lane, x shared inside the set; each set has its own sync key so the 工程 timeline
+// never follows it. A set is built only while its tab is shown (a hidden box has no width) and again after a reload.
+const miniSet = (id, key) => ({ box: $(id), key, lanes: [], charts: [], dirty: true, w: 0, range: null, syncing: false });
+const MC = { ride: miniSet("rideCharts", "toolr-ride"), bat: miniSet("rideBatCharts", "toolr-ridebat") };
+// time label: wall clock when the GPS track gives one, else time since the recording started
+function tLabel(t, step) {
+  const G = S.gps, p = (n) => String(n).padStart(2, "0");
+  if (G && G.e0 != null) { const d = new Date((G.e0 + t) * 1000); return `${p(d.getHours())}:${p(d.getMinutes())}` + (step >= 60 ? "" : ":" + p(d.getSeconds())); }
+  const s = Math.max(0, Math.round(t - S.t0)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`;
+}
+const T_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400];
+function tSplits(u, ai, min, max) {   // ticks on round clock times (or round times since the start), ~80 px apart
+  const n = Math.max(2, Math.floor(u.bbox.width / devicePixelRatio / 80)), st = T_STEPS.find((x) => (max - min) / x <= n) || T_STEPS[T_STEPS.length - 1];
+  const e = S.gps && S.gps.e0 != null ? S.gps.e0 : -S.t0, out = [];
+  for (let v = Math.ceil((min + e) / st) * st - e; v <= max + 1e-9; v += st) out.push(v);
+  u.tStep = st;
+  return out;
+}
+function miniClear(M) { for (const c of M.charts) c.destroy(); M.charts = []; M.box.innerHTML = ""; M.dirty = true; }
+function miniBuild(M) {
+  miniClear(M);
+  M.w = M.box.clientWidth;
+  if (!S || !M.w || !M.lanes.length) return;
+  M.dirty = false;
+  const sync = uPlot.sync(M.key);
+  M.lanes.forEach((L, li) => {
+    const d = buildData(L.keys); if (!d) return;
+    const t = document.createElement("div"); t.className = "ctitle"; t.textContent = L.title; M.box.appendChild(t);
+    const u = new uPlot({ width: Math.max(200, M.w - 4), height: L.h || 130, legend: { live: true },
+      scales: { x: { time: false }, y: { auto: true, range: yRange(false) } },
+      cursor: { sync: { key: sync.key, setSeries: false }, drag: { x: true, y: false, setScale: false } },
+      hooks: {
+        setScale: [(uu, k) => { if (k === "x") miniSync(M, uu); }],
+        setCursor: [(uu) => chartCursor(uu)],
+        setSelect: [(uu) => {
+          const { left, width } = uu.select; if (width < 3) return;
+          const a = uu.posToVal(left, "x"), b = uu.posToVal(left + width, "x");
+          uu.setSelect({ left: 0, width: 0, top: 0, height: 0 }, false);
+          miniZoom(M, a, b);
+        }],
+        ready: [(uu) => {
+          uu.over.addEventListener("wheel", (e) => { e.preventDefault(); const xv = uu.posToVal(e.offsetX, "x"), { min, max } = uu.scales.x, f = e.deltaY < 0 ? 0.75 : 1 / 0.75; miniZoom(M, xv - (xv - min) * f, xv + (max - xv) * f); }, { passive: false });
+          uu.over.addEventListener("dblclick", () => miniZoom(M, S.t0, S.t1));
+        }],
+        draw: [(uu) => drawRideMarks(uu, li === 0)],
+      },
+      axes: [axis("", { size: 30, splits: tSplits, values: (uu, vals) => vals.map((v) => tLabel(v, uu.tStep)) }), axis("", { size: 48, splits: yTicks(false), values: yTickText })],
+      series: [{ label: "時間", value: (uu, v) => (v == null ? "-" : tLabel(v)) },
+        ...d.sers.map((s) => ({ label: L.names[s.key] || s.label, stroke: css(L.colors[L.keys.indexOf(s.key)] || "--c8"), width: 1.5, spanGaps: false,
+          value: (uu, v) => (v == null ? "-" : fx(v, L.dp) + " " + L.unit) }))],
+    }, d.data, M.box);
+    M.charts.push(u);
+  });
+  const r = M.range || [S.t0, S.t1];
+  miniZoom(M, r[0], r[1]);
+}
+function miniSync(M, src) {
+  if (M.syncing) return;
+  M.syncing = true;
+  const { min, max } = src.scales.x;
+  M.range = [min, max];
+  for (const c of M.charts) if (c !== src) c.setScale("x", { min, max });
+  M.syncing = false;
+}
+function miniZoom(M, a, b) {   // same clamping as the 工程 timeline's zoomTo
+  const c = M.charts[0]; if (!S || !c) return;
+  const T0 = S.t0, T1 = Math.max(S.t1, S.t0 + 0.1);
+  let w = Math.max(b - a, 2); if (w >= T1 - T0) { a = T0; b = T1; } else { b = a + w; if (a < T0) { a = T0; b = T0 + w; } if (b > T1) { b = T1; a = T1 - w; } }
+  c.setScale("x", { min: a, max: b });
+}
+// build / resize the sets whose box is visible now
+function rideCharts() {
+  if (!S) return;
+  for (const M of Object.values(MC)) {
+    if (!M.lanes.length || !M.box.clientWidth) continue;
+    if (M.dirty) miniBuild(M);
+    else if (M.box.clientWidth !== M.w) { M.w = M.box.clientWidth; for (const c of M.charts) c.setSize({ width: Math.max(200, M.w - 4), height: c.height }); }
+  }
+}
+document.querySelectorAll(".mctool[data-mc]").forEach((bar) => {
+  bar.innerHTML = [["all", "全部", "看全部"], ["out", "−", "縮小"], ["in", "+", "放大"], ["left", "◀", "往前"], ["right", "▶", "往後"]]
+    .map(([k, txt, lb]) => `<button type="button" data-z="${k}" aria-label="${lb}" title="${lb}">${txt}</button>`).join("");
+  bar.onclick = (e) => {
+    const b = e.target.closest("[data-z]"), M = MC[bar.dataset.mc], c = M && M.charts[0]; if (!b || !c) return;
+    const { min, max } = c.scales.x, w = max - min, m = (min + max) / 2;
+    ({ all: () => miniZoom(M, S.t0, S.t1), out: () => miniZoom(M, m - w, m + w), in: () => miniZoom(M, m - w / 4, m + w / 4),
+      left: () => miniZoom(M, min - w / 2, max - w / 2), right: () => miniZoom(M, min + w / 2, max + w / 2) })[b.dataset.z]();
+  };
+});
+// a time range asked for from the 騎乘 view (ride data rows, S2 marks): shown on 這趟的曲線
+function rideZoom(a, b) {
+  const M = MC.ride; if (!M.lanes.length) return false;
+  if ($("panel-ride").hidden) showTab("ride");
+  M.range = [a, b];
+  requestAnimationFrame(() => { rideCharts(); miniZoom(M, a, b); scrollBelowBar($("rideChartCard")); });
+  return true;
+}
+// scroll so el starts just under the sticky top bar
+const scrollBelowBar = (el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - document.querySelector(".appbar").offsetHeight - 12 });
+const rowsHtml = (rows) => rows.map((x) => `<div class="rli"><span class="rk">${esc(x.k)}${x.e ? `<small>${esc(x.e)}</small>` : ""}</span><span class="rv">${esc(x.v)}${x.u ? `<small>${esc(x.u)}</small>` : ""}</span></div>`).join("");
+// energy rows: only what this file can really give (battery or controller SOC, the controller's ∫V·I)
+function useRows(R) {
+  const rows = [], many = R.batt.length > 1;
+  for (const y of R.batt) rows.push({ k: (many ? y.label + " " : "") + "電量", e: (y.sim ? "控制器估算（電池沒有回報電量）· " : "") + `用掉 ${fx(y.used, 0)} %`, v: `${fx(y.first, 0)} → ${fx(y.last, 0)}`, u: "%" });
+  const wh = R.pw ? (R.pw.avg * R.pw.w) / 3600 : null;
+  if (wh != null) rows.push({ k: "用了", e: "馬達吃進去的電（控制器量的電壓 × 電流）", v: fx(wh, 1), u: "Wh" });
+  if (wh != null && R.dist) rows.push({ k: "每公里", e: `${fx(R.dist, 2)} km`, v: fx(wh / R.dist, 1), u: "Wh/km" });
+  return rows;
+}
+function renderRide() {
+  const R = S.avg, has = (k) => S.sig[k] && S.sig[k].t.length;
+  // (a) 車況: controller Err codes (S.errs, same table as 工程) and battery fault bits; the fault history read (0x24) is not this ride
+  const ctl = !!(S.sig.fault || S.sig.warn), batCol = Object.keys(S.sig).some((k) => /^bat..f$/.test(k));
+  const bare = (x) => x.txt.replace(/^(出現|開始時已有)：/, "").replace(/（.*）$/, "");
+  const batF = [...new Set(S.faults.filter((x) => x.on && /^bat..f$/.test(x.key || "")).map((x) => x.who.replace(/ Fault$/, "") + "：" + bare(x)))];
+  const box = $("rideHealth"), line = (dot, title, sub, btn) => `<div class="rh"><span class="dot" aria-hidden="true">${dot}</span><span><b>${title}</b>${sub}</span>${btn || ""}</div>`;
+  if (!ctl && !batCol) { box.className = "rhealth na"; box.innerHTML = line("?", "這個檔看不出有沒有錯誤", "檔案裡沒有控制器或電池的錯誤碼資料"); }
+  else if (!S.errs.length && !batF.length) { box.className = "rhealth ok"; box.innerHTML = line("✓", "這趟車子沒有出現錯誤", `${[ctl && "控制器", batCol && "電池"].filter(Boolean).join("、")}都沒有報錯`); }
+  else {
+    box.className = "rhealth warn";
+    box.innerHTML = line("!", `這趟出現 ${S.errs.length + batF.length} 種錯誤`, S.errs.length ? "下面是每一種的處理方式" : "", '<button type="button" id="rideDetail">看細節</button>') +
+      S.errs.map((x) => errBlock(x.e)).join("") +
+      (batF.length ? `<div class="err ef"><div class="eh"><span class="nm">電池回報的錯誤</span></div><ul>${batF.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><div class="help">電池的錯誤不在儀表錯誤碼表裡，細節請按「看細節」</div></div>` : "");
+    $("rideDetail").onclick = () => toEng("overview", () => scrollBelowBar(S.errs.length ? $("errCard") : $("faultCard")));
+  }
+  // (b) 騎乘數據: the same groups as 工程 (assist levels get their own card below)
+  S.rideG = R ? R.groups.filter((g) => g.title !== "助力段位") : [];
+  $("rideAvgCard").hidden = !S.rideG.length;
+  $("rideAvgMeta").textContent = S.gps ? "整段 · 含 GPS" : "整段 · 沒有 GPS 檔：距離用控制器車速算";
+  $("rideTiles").innerHTML = groupsHtml(S.rideG);
+  // (c) 各段位用了多久 (moving time only)
+  const A = R && R.assist;
+  $("rideLvCard").hidden = !A;
+  $("rideLv").innerHTML = A ? A.map((y) => `<div class="lvrow"><span>${y.lv === "5" && has("ridePow") ? "雙踏加速（5 段）" : esc(y.lv) + " 段"}</span>` +
+    `<span class="lvbar" aria-hidden="true"><i style="width:${y.pct.toFixed(1)}%"></i></span><span class="mono">${fmtDur(y.w)} · ${fx(y.pct, 0)} %</span></div>`).join("") : "";
+  // (d) 這趟的曲線: speed, pedal + motor power, altitude; a lane without data is left out
+  const sp = has("spd") ? "spd" : has("gpsSpd") ? "gpsSpd" : null, pk = has("ridePow") ? "ridePow" : has("pedPow") ? "pedPow" : null;
+  const pw = [pk, has("elecPow") && "elecPow"].filter(Boolean);
+  MC.ride.lanes = [
+    sp && { title: sp === "spd" ? "車速（km/h）" : "車速（GPS，km/h）", keys: [sp], names: { [sp]: "車速" }, unit: "km/h", dp: 1, colors: ["--c1"] },
+    pw.length && { title: "功率（W）", keys: pw, names: { [pk]: "踩踏", elecPow: "馬達" }, unit: "W", dp: 0, colors: pw.map((k) => (k === "elecPow" ? "--c2" : "--c3")) },
+    has("gpsAlt") && { title: "海拔（m，GPS）", keys: ["gpsAlt"], names: { gpsAlt: "海拔" }, unit: "m", dp: 0, colors: ["--c5"] },
+  ].filter(Boolean);
+  $("rideChartCard").hidden = !MC.ride.lanes.length;
+  // (e) 你按的標記 (V1.14 S2 marks, read-only)
+  const RM = S.rideMarks;
+  $("rideMarkCard").hidden = !RM.length; $("rideMarkN").textContent = RM.length ? `(${RM.length})` : "";
+  $("rideMarkList").innerHTML = RM.map((m, i) => {
+    const v = valAt("spd", m.t, 2) ?? valAt("gpsSpd", m.t, 5), lv = valAt("ass", m.t, 3);
+    return `<button type="button" class="rli" data-rm="${i}"><span class="rk">標記 #${esc(m.n ?? i + 1)}<small>${tLabel(m.t)}${S.gps && S.gps.e0 != null ? "" : "（從開始錄算起）"}</small></span>` +
+      `<span class="rv" style="font-size:14px">${[v != null ? fx(v, 1) + " km/h" : "", lv != null ? lv + " 段" : ""].filter(Boolean).join(" · ") || "—"}</span><span class="go" aria-hidden="true">›</span></button>`;
+  }).join("");
+  // (f) 用電
+  const use = R ? useRows(R) : [];
+  $("rideUseCard").hidden = !use.length;
+  $("rideUseList").innerHTML = rowsHtml(use);
+  $("rideUseNote").textContent = $("tab-battery").hidden ? "" : "電量和電壓的曲線在「電池」分頁";
+  $("rideEmpty").hidden = !!(S.rideG.length || MC.ride.lanes.length || use.length);
+  // 電池 tab of the 騎乘 view: energy used, SOC / voltage over the ride, what the pack reports about itself
+  $("rideBatUse").hidden = !use.length;
+  $("rideBatUseList").innerHTML = rowsHtml(use);
+  $("rideBatUseNote").textContent = R && R.batt.length > 1 ? "多電池平衡在「工程」檢視" : "";
+  const keysOf = (re) => Object.keys(S.sig).filter((k) => re.test(k) && has(k)).sort();
+  const soc = keysOf(/^bat..rsoc$/), vol = keysOf(/^bat..v$/);
+  const socK = soc.length ? soc : has("simRsoc") ? ["simRsoc"] : [], volK = vol.length ? vol : has("volt") ? ["volt"] : [];
+  const nm = (ks, re) => Object.fromEntries(ks.map((k) => [k, k === "simRsoc" ? "控制器估算" : k === "volt" ? "控制器量的電壓" : S.sig[k].label.replace(re, "")]));
+  MC.bat.lanes = [
+    socK.length && { title: "電量（%）", keys: socK, names: nm(socK, / RSOC$/), unit: "%", dp: 0, colors: ["--c1", "--c4", "--c5", "--c7"] },
+    volK.length && { title: vol.length ? "電池電壓（V）" : "電壓（V，控制器量的）", keys: volK, names: nm(volK, / 電壓$/), unit: "V", dp: 1, colors: ["--c2", "--c5", "--c3", "--c8"] },
+  ].filter(Boolean);
+  $("rideBatChartCard").hidden = !MC.bat.lanes.length;
+  const B = batteryList().filter((b) => b.dup == null), many = B.length > 1;
+  const info = B.flatMap((b) => [b.soh != null && { k: (many ? b.name + " " : "") + "健康度（SOH）", v: b.soh, u: "%" },
+    b.cycles != null && { k: (many ? b.name + " " : "") + "循環次數", v: b.cycles, u: "次" },
+    b.full != null && { k: (many ? b.name + " " : "") + "滿充容量", v: fx(b.full, 2), u: "Ah" }].filter(Boolean));
+  $("rideBatInfo").hidden = !info.length;
+  $("rideBatInfoList").innerHTML = rowsHtml(info);
+  // charts: rebuilt from the new data the next time their box is visible
+  for (const M of Object.values(MC)) { miniClear(M); M.range = null; }
+  requestAnimationFrame(rideCharts);
+}
+$("rideTiles").onclick = groupClick(() => S && { groups: S.rideG });
+$("rideMarkList").onclick = (e) => { const b = e.target.closest("[data-rm]"); if (!b) return; const m = S.rideMarks[+b.dataset.rm]; goTime(m.t - 8, m.t + 3); };
+$("rideToEng").onclick = () => { const c = MC.ride.charts[0], a = c ? c.scales.x.min : S.t0, b = c ? c.scales.x.max : S.t1; toEng("timeline", () => zoomTo(a, b)); };
+
 // ================= tabs =================
-const TABS = ["overview", "timeline", "battery", "route"];
+const TABS = ["ride", "overview", "timeline", "battery", "route"];
 function showTab(name) {
   for (const n of TABS) { $("tab-" + n).setAttribute("aria-selected", n === name ? "true" : "false"); $("panel-" + n).hidden = n !== name; }
   $("panel-battery").style.display = name === "battery" ? "flex" : "";
+  lastTab[VIEW] = name;
   requestAnimationFrame(() => {
     if (!S) return;
     if (name === "timeline") { const c = S.charts[0], a = c && c.scales.x.min, b = c && c.scales.x.max; for (const ch of S.charts) ch.setSize({ width: W(), height: ch.height }); if (S.ov) S.ov.setSize({ width: W(), height: 64 }); if (a != null) zoomTo(a, b); }
     else buildSide();
-    if (S.gps) { for (const m of MAPS) m.setTrack(false); if (name === "route") renderRange(); }   // a map can only size itself while visible
+    if (S.gps) { for (const m of MAPS) m.setTrack(false); if (name === "route" && VIEW === "eng") renderRange(); }   // a map can only size itself while visible
+    rideCharts();   // 騎乘 charts are built / sized only while their tab is shown
   });
 }
 TABS.forEach((n) => ($("tab-" + n).onclick = () => showTab(n)));
 $("tabs").addEventListener("keydown", (e) => {
   if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-  const vis = TABS.filter((n) => !$("tab-" + n).hidden), cur = vis.findIndex((n) => $("tab-" + n).getAttribute("aria-selected") === "true");
+  const vis = viewTabs(), cur = vis.findIndex((n) => $("tab-" + n).getAttribute("aria-selected") === "true");
   const nx = vis[(cur + (e.key === "ArrowRight" ? 1 : vis.length - 1)) % vis.length]; showTab(nx); $("tab-" + nx).focus();
 });
-function goTime(a, b) { showTab("timeline"); requestAnimationFrame(() => requestAnimationFrame(() => zoomTo(a, b))); }
+function goTime(a, b) {
+  if (VIEW === "ride" && rideZoom(a, b)) return;
+  if (VIEW !== "eng") return toEng("timeline", () => zoomTo(a, b));
+  showTab("timeline"); requestAnimationFrame(() => requestAnimationFrame(() => zoomTo(a, b)));
+}
+
+// ================= views: 騎乘 / 工程 / 產線 =================
+// One page and one decode for everybody; the view only picks the tabs and cards (data-aud in the HTML, CSS on
+// :root[data-view]). 工程 = the whole analyzer as it was before the views existed.
+const VIEWS = {
+  ride: ["ride", "route", "battery"],
+  eng: ["overview", "timeline", "battery", "route"],
+  // 產線 plugs in here: its tabs (e.g. 彙總 / 單台, fed by the phone App's QC report), its cards marked data-aud="qc",
+  // and its button in #viewRow unhidden. While this is null the view does not exist and ?view=qc is ignored.
+  qc: null,
+};
+const VIEW_KEY = "toolrview";
+let VIEW = "", backTo = null;
+const lastTab = {};
+const viewTabs = () => VIEWS[VIEW].filter((n) => !$("tab-" + n).hidden);
+// ?view=ride|eng|qc wins; then the phone App's 紀錄 → 分析 (web/analyzer-handoff.js opens /analyzer/?rec=<id>) = 騎乘;
+// then the view used last in this browser; the first time 騎乘
+function initialView() {
+  const P = new URLSearchParams(location.search), q = P.get("view");
+  if (VIEWS[q]) return q;
+  if (P.has("rec")) return "ride";
+  let s = null; try { s = localStorage.getItem(VIEW_KEY); } catch (e) {}
+  return VIEWS[s] ? s : "ride";
+}
+// opt.tab = tab to show; opt.back = { tab, y } shows ← 回到騎乘; opt.save = remember (a switch the user made)
+function setView(v, opt = {}) {
+  if (!VIEWS[v]) return;
+  VIEW = v; document.documentElement.dataset.view = v;
+  document.querySelectorAll("#viewRow [data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false"));
+  backTo = opt.back || null; $("backRide").hidden = !backTo;
+  if (opt.save) try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
+  if (!S) return;
+  const vis = viewTabs(), want = opt.tab || lastTab[v];
+  showTab(vis.includes(want) ? want : vis[0]);
+}
+// 騎乘 → 工程 (看細節 / 在工程看完整時間軸): remembers the rider's tab and scroll for ← 回到騎乘; then() runs once 工程 is laid out
+function toEng(tab, then) {
+  const back = { tab: viewTabs().find((n) => $("tab-" + n).getAttribute("aria-selected") === "true") || "ride", y: window.scrollY };
+  setView("eng", { tab, back });
+  if (then) requestAnimationFrame(() => requestAnimationFrame(then));
+}
+document.querySelectorAll("#viewRow [data-v]").forEach((b) => (b.onclick = () => { if (b.dataset.v !== VIEW) setView(b.dataset.v, { save: true }); }));
+$("backRide").onclick = () => { const b = backTo; if (!b) return; setView("ride", { tab: b.tab }); requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, b.y))); };
+setView(initialView());
 
 // ================= exports =================
 $("exportReport").onclick = () => {
@@ -2938,11 +3277,11 @@ function renderFileInfo() {
 function refreshAll(keepView) {
   const c = S.charts[0], a = c && c.scales.x.min, b = c && c.scales.x.max;
   if (S.kind === "RAW") analyzeHealth();
-  renderFileInfo(); faultEvents(); detect(); renderSummary(); renderAvg(); renderVerdicts(); renderNodes(); renderFaults(); renderErrors(); renderBatteries(); renderChips(); build(); buildSide(); renderMarks(); renderRideMarks(); renderGpsPanel();
+  renderFileInfo(); faultEvents(); detect(); renderSummary(); renderAvg(); renderVerdicts(); renderNodes(); renderFaults(); renderErrors(); renderBatteries(); renderChips(); build(); buildSide(); renderMarks(); renderRideMarks(); renderGpsPanel(); renderRide();
   if (keepView && a != null) zoomTo(a, b);
 }
 ["pGap", "pOff", "pK", "pOn", "pOffN", "pGapMin", "pGapMax", "pQuiet"].forEach((id) => $(id).addEventListener("change", () => { if (S) refreshAll(true); }));
-let rT; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => { if (!S) return; for (const c of S.charts) c.setSize({ width: W(), height: c.height }); if (S.ov) S.ov.setSize({ width: W(), height: 64 }); buildSide(); for (const m of MAPS) m.draw(); }, 150); });
+let rT; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => { if (!S) return; for (const c of S.charts) c.setSize({ width: W(), height: c.height }); if (S.ov) S.ov.setSize({ width: W(), height: 64 }); buildSide(); for (const m of MAPS) m.draw(); rideCharts(); }, 150); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (S) refreshAll(true); });
 
 async function loadFile(f) { return loadFiles([f]); }
@@ -2985,12 +3324,12 @@ async function loadFiles(fl) {
   deriveCan();
   for (const m of MAPS) m.fitted = false;
   if (gps.length) try { attachGps(gps); } catch (e) { alert(e.message); }
-  $("drop").hidden = true; $("report").hidden = false; $("tabs").hidden = false; $("exportReport").disabled = false;
+  $("drop").hidden = true; $("report").hidden = false; $("tabs").hidden = false; $("viewRow").hidden = false; $("exportReport").disabled = false;
   if (S.kind === "RAW") analyzeHealth();
   detect();                 // creates trqN, so the default lanes can include it
   loadMarks();
   S.lanes = loadLanes();
-  showTab("overview");
+  showTab(VIEWS[VIEW][0]);   // a new file opens on the first tab of the view (工程: 總覽, as before)
   refreshAll(false);
   if (S.sig.trqN && !STD) for (const f of mk) importMarks(await f.text());
 }
