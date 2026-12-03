@@ -1,11 +1,11 @@
 {
-  "built": "2026-12-01T07:04:45.748Z",
+  "built": "2026-12-03T04:19:48.000Z",
   "tools": {
     "app": {
       "name": "ToolR App（錄製、參數、燒錄）",
       "path": "app/",
       "repo": "toolsb_gattc_gatts app/",
-      "commit": "855cfb3"
+      "commit": "3232465"
     },
     "param": {
       "name": "eBike Tool（電腦版）",
