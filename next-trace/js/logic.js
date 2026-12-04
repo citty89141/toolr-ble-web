@@ -1,0 +1,217 @@
+// Pure logic (no DOM, no network). Everything here is unit-tested in tests/.
+
+/** Demo mode when any config value is empty, or ?demo=1 is in the address. */
+export function isDemoMode(config, search = '') {
+  if (new URLSearchParams(search).get('demo') === '1') return true;
+  return !config.supabaseUrl || !config.supabaseKey || !config.googleClientId;
+}
+
+/** Normalise what a person typed into the search box (full-width digits, spaces). */
+export function normalizeSerial(s) {
+  return String(s ?? '').normalize('NFKC').trim();
+}
+
+// ---- serial ranges: same rules as public.sn_in_range() in the database -------
+const WS = /^[\s 　]+|[\s 　]+$/g;
+function clean(v) {
+  let s = String(v ?? '').replace(WS, '');
+  if (s.toLowerCase() === 'nan') s = '';
+  return s;
+}
+/** 1) all digits -> numeric; 2) same prefix + digit tail -> compare tails; 3) text order. */
+export function snInRange(sn, start, end) {
+  const a = clean(sn), s = clean(start), e = clean(end);
+  if (!a || !s || !e) return false;
+  const digits = /^[0-9]+$/;
+  if (digits.test(a) && digits.test(s) && digits.test(e)) {
+    return BigInt(a) >= BigInt(s) && BigInt(a) <= BigInt(e);
+  }
+  const tail = (x) => (x.match(/[0-9]+$/) || [null])[0];
+  const ta = tail(a), ts = tail(s), te = tail(e);
+  if (ta && ts && te) {
+    const pa = a.slice(0, a.length - ta.length);
+    const ps = s.slice(0, s.length - ts.length);
+    const pe = e.slice(0, e.length - te.length);
+    if (pa === ps && ps === pe) return BigInt(ta) >= BigInt(ts) && BigInt(ta) <= BigInt(te);
+  }
+  return s <= a && a <= e; // plain code-unit order, like the database's "C" collation
+}
+/** A row with only sn_start counts as a range of one serial (same as lookup_serial). */
+export function rowContainsSerial(row, sn) {
+  const end = clean(row.sn_end) ? row.sn_end : row.sn_start;
+  return snInRange(sn, row.sn_start, end);
+}
+
+// ---- warranty ----------------------------------------------------------------
+function parseYmd(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s ?? ''));
+  return m ? { y: +m[1], mo: +m[2], d: +m[3] } : null;
+}
+const pad = (n) => String(n).padStart(2, '0');
+/** 'YYYY-MM-DD' + months, clamped to the end of a shorter month (Jan 31 + 1 -> Feb 28). */
+export function addMonths(ymd, months) {
+  const p = parseYmd(ymd);
+  if (!p || !Number.isFinite(months)) return null;
+  const idx = p.y * 12 + (p.mo - 1) + months;
+  const y = Math.floor(idx / 12), mo = (idx % 12) + 1;
+  const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  return `${y}-${pad(mo)}-${pad(Math.min(p.d, last))}`;
+}
+export function todayYmd(now = new Date()) {
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+/** -> { state: 'in' | 'expired' | 'unknown', endDate } ; ship date + warranty months. */
+export function warrantyInfo(shipDate, months, today = todayYmd()) {
+  if (months == null || !shipDate) return { state: 'unknown', endDate: null };
+  const endDate = addMonths(shipDate, Number(months));
+  if (!endDate) return { state: 'unknown', endDate: null };
+  return { state: today <= endDate ? 'in' : 'expired', endDate };
+}
+
+// ---- versions ----------------------------------------------------------------
+/** Compare the numeric parts of two version strings ('UC1.3.0' vs 'UC1.2.0'). */
+export function compareVersions(a, b) {
+  const na = String(a ?? '').match(/\d+/g) || [];
+  const nb = String(b ?? '').match(/\d+/g) || [];
+  for (let i = 0; i < Math.max(na.length, nb.length); i++) {
+    const d = (+(na[i] ?? 0)) - (+(nb[i] ?? 0));
+    if (d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+/** Newest release: latest release_date, ties broken by firmware version. */
+export function pickLatestRelease(releases) {
+  const list = (releases || []).filter((r) => r && r.is_active !== false);
+  list.sort((x, y) =>
+    String(y.release_date ?? '').localeCompare(String(x.release_date ?? '')) ||
+    compareVersions(y.fw_production_version, x.fw_production_version));
+  return list[0] || null;
+}
+/** 'newer' | 'same' | 'older' | 'unknown' : latest release vs the factory firmware. */
+export function compareToFactory(factoryFw, release) {
+  if (!release || !release.fw_production_version || !factoryFw) return 'unknown';
+  const c = compareVersions(release.fw_production_version, factoryFw);
+  return c > 0 ? 'newer' : c < 0 ? 'older' : 'same';
+}
+
+// ---- product family ----------------------------------------------------------
+/**
+ * Decide the connection flow from vehicle_model_info (+ optional hardware_sigs row).
+ * Unknown -> manual. UART never connects over Bluetooth.
+ * -> { line, connection, bluetooth }
+ */
+export function familyOf(info, sigRow = null) {
+  let line = sigRow?.product_line ?? null;
+  let connection = sigRow?.connection ?? null;
+  if (!line && info && !info.has_unknown_line && info.product_lines?.length === 1) line = info.product_lines[0];
+  if (!connection && info?.connections?.length === 1) connection = info.connections[0];
+  // Documented assumption: UART vehicles only ever use the desktop tool.
+  if (line === 'uart') connection = 'toola';
+  const bluetooth = (line === 'can' || line === 'schaca') && connection === 'toolb';
+  return { line, connection, bluetooth };
+}
+export const LINE_LABEL = { uart: 'UART', can: 'CAN', schaca: 'Schaca' };
+
+// ---- issues ------------------------------------------------------------------
+export const STATUS_LABEL = {
+  new: '新回報', in_progress: '處理中', waiting_customer: '等客戶回覆', resolved: '已解決',
+};
+export const statusLabel = (s) => STATUS_LABEL[s] || s || '';
+
+/** Does an issue belong to the same batch as this controller row? */
+export function issueInBatch(issue, row) {
+  if (issue.customer !== row.customer || issue.target_vehicle !== row.vehicle_model) return false;
+  if (issue.target_sn && rowContainsSerial(row, issue.target_sn)) return true;
+  return !!issue.target_ship_date && issue.target_ship_date === row.ship_date;
+}
+
+/**
+ * Decision before submitting a report: look at the known-issue matches for the
+ * chosen model + error code(s).
+ * -> { action: 'show', issue }   a FIXED known issue matches: show it first
+ *    { action: 'submit' }        nothing useful to show: just submit
+ */
+export function decideBeforeSubmit(matches, errorCodes) {
+  const codes = (errorCodes || []).map((c) => String(c).trim().toUpperCase()).filter(Boolean);
+  if (!codes.length) return { action: 'submit' };
+  for (const k of matches || []) {
+    if (k.status !== 'fixed') continue;
+    const hit = (k.error_codes || []).some((c) => codes.includes(String(c).trim().toUpperCase()));
+    if (hit) return { action: 'show', issue: k };
+  }
+  return { action: 'submit' };
+}
+
+// ---- routing / links ---------------------------------------------------------
+/** '#/v/ABC?x=1' -> { parts: ['v','ABC'], query: URLSearchParams } */
+export function parseRoute(hash) {
+  const raw = String(hash || '').replace(/^#/, '');
+  const i = raw.indexOf('?');
+  const path = i < 0 ? raw : raw.slice(0, i);
+  const qs = i < 0 ? '' : raw.slice(i + 1);
+  const parts = path.split('/').filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
+  return { parts, query: new URLSearchParams(qs) };
+}
+/** Values the phone app passes: sn, fw, codes (comma separated), sig. null when none. */
+export function parseConnectedParams(search, hashQuery) {
+  const q = new URLSearchParams(search || '');
+  for (const [k, v] of hashQuery || []) q.set(k, v); // the hash part wins
+  if (q.get('manual') === '1') return null;
+  const sn = (q.get('sn') || '').trim(), fw = (q.get('fw') || '').trim(), sig = (q.get('sig') || '').trim();
+  const codes = (q.get('codes') || '').split(',').map((c) => c.trim()).filter(Boolean);
+  if (!sn && !fw && !sig && !codes.length) return null;
+  return { sn: normalizeSerial(sn), fw, sig, codes };
+}
+export const isHttps = (u) => /^https:\/\/[^\s]+$/i.test(String(u || ''));
+/** Lines of text -> unique https links; anything else is reported back. */
+export function parseLinks(text) {
+  const ok = [], bad = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t) continue;
+    (isHttps(t) ? ok : bad).push(t);
+  }
+  return { ok: [...new Set(ok)], bad };
+}
+
+// ---- the vehicle history page model --------------------------------------------
+export const PART_LABEL = { Battery: '電池', Motor: '馬達', Sensor: '感測器', Display: '顯示器', 'Cables_周邊': '周邊線材' };
+
+/**
+ * Put the raw rows together for the history page.
+ * in: { serial, row (lookup_serial row), batch {shipment, components}, info (vehicle_model_info row),
+ *       sig, releases, knownIssues, vehicleIssues, batchIssues, isStaff, today }
+ */
+export function buildVehicleView(i) {
+  const { row, batch, isStaff } = i;
+  const comps = batch?.components || [];
+  const ctrl = comps.find((c) => c.id === row.component_id) || {};
+  const months = row.warranty_months ?? ctrl.warranty_months ?? comps.find((c) => c.warranty_months != null)?.warranty_months;
+  const family = familyOf(i.info, i.sig);
+  const latest = pickLatestRelease(i.releases);
+  const state = compareToFactory(ctrl.fw_version ?? row.fw_version, latest);
+  const fixes = latest ? (i.knownIssues || []).filter((k) => k.fixed_release_id === latest.id) : [];
+  return {
+    serial: i.serial,
+    customer: row.customer,
+    vehicleModel: row.vehicle_model,
+    shipDate: row.ship_date,
+    warranty: warrantyInfo(row.ship_date, months, i.today),
+    warrantyMonths: months ?? null,
+    poNo: isStaff ? row.po_no : null,
+    internalNote: isStaff ? (batch?.shipment?.note || null) : null,
+    controller: {
+      model: row.model, partNo: row.part_no, hw: row.hw_version,
+      fw: ctrl.fw_version ?? row.fw_version, param: ctrl.parameter_version ?? row.parameter_version,
+    },
+    parts: comps.filter((c) => c.component_type !== 'Controller').map((c) => ({
+      label: PART_LABEL[c.component_type] || c.component_type,
+      model: c.model, partNo: c.part_no,
+      detail: [c.voltage, c.capacity].filter(Boolean).join(' / '),
+    })),
+    family,
+    version: { state, latest, fixes },
+    reports: i.vehicleIssues || [],
+    batchIssueCount: (i.batchIssues || []).length,
+  };
+}
