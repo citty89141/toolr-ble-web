@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Google 登入測試（ToolR）</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #1c2330; --sub: #5b6676; --line: #d9dee6;
+    --accent: #0b6bcb; --ok: #17794a; --ok-bg: #e4f5ec; --bad: #b3261e; --bad-bg: #fbe9e7;
+    --wait: #6b5200; --wait-bg: #fdf3cf;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161c; --card: #1b212a; --ink: #e8ecf2; --sub: #9aa6b6; --line: #2f3845;
+      --accent: #6db3ff; --ok: #6fd6a0; --ok-bg: #173526; --bad: #ff9a90; --bad-bg: #40201d;
+      --wait: #f0d473; --wait-bg: #3a3111;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  }
+  main { max-width: 620px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  p { margin: 0 0 10px; }
+  .sub { color: var(--sub); font-size: 14px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 14px; }
+  button, .btn {
+    font: inherit; font-weight: 600; min-height: 46px; padding: 10px 16px; border-radius: 10px;
+    border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer;
+  }
+  @media (prefers-color-scheme: dark) { button, .btn { color: #0b1420; } }
+  button.plain { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input[type=text] {
+    font: 14px/1.4 ui-monospace, Consolas, monospace; width: 100%; padding: 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  }
+  .res { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 15px; overflow-wrap: anywhere; }
+  .res.none { background: var(--bg); color: var(--sub); }
+  .res.ok { background: var(--ok-bg); color: var(--ok); }
+  .res.bad { background: var(--bad-bg); color: var(--bad); }
+  .res.wait { background: var(--wait-bg); color: var(--wait); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+  dt { color: var(--sub); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  textarea {
+    width: 100%; min-height: 150px; font: 13px/1.5 ui-monospace, Consolas, monospace; padding: 10px;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  }
+  #gbtn { min-height: 44px; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Google 登入測試</h1>
+  <p class="sub">ToolR 測試頁，只用來確認這個瀏覽器能不能用 Google 帳號登入。登入資料只留在這個畫面，不會傳到任何地方。</p>
+
+  <section id="setup" class="hide">
+    <h2>先填用戶端 ID</h2>
+    <p class="sub">貼上 Google Cloud 給的用戶端 ID（結尾是 <code>.apps.googleusercontent.com</code>）。這支手機只要填一次。</p>
+    <input type="text" id="cid" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+           placeholder="1234567890-xxxx.apps.googleusercontent.com">
+    <div class="row" style="margin-top:10px">
+      <button id="cidSave">儲存</button>
+    </div>
+    <div id="cidMsg" class="res none hide"></div>
+  </section>
+
+  <section>
+    <h2>這個瀏覽器</h2>
+    <dl id="env"></dl>
+  </section>
+
+  <section>
+    <h2>測試 A：Google 按鈕（跳出小視窗）</h2>
+    <p class="sub">按下面的 Google 按鈕，選帳號。成功的話這裡會顯示你的名字。</p>
+    <div id="gbtn"></div>
+    <div id="resA" class="res none">還沒測</div>
+  </section>
+
+  <section>
+    <h2>測試 B：整頁跳到 Google 再回來</h2>
+    <p class="sub">按下去整個畫面會換成 Google 的登入頁，登入後自己跳回這裡。</p>
+    <button id="goB">用整頁跳轉登入</button>
+    <div id="resB" class="res none">還沒測</div>
+  </section>
+
+  <section>
+    <h2>被 Google 擋下來的話</h2>
+    <p class="sub">如果畫面出現 Google 的錯誤（例如「403 disallowed_useragent」「這個瀏覽器或應用程式可能不安全」），回到這一頁，按是哪一個測試被擋。</p>
+    <div class="row">
+      <button class="plain" id="blockA">測試 A 被擋</button>
+      <button class="plain" id="blockB">測試 B 被擋</button>
+    </div>
+    <input type="text" id="blockText" style="margin-top:10px; font-family:inherit; font-size:15px"
+           placeholder="錯誤畫面寫了什麼（可不填）">
+  </section>
+
+  <section>
+    <h2>把結果回報給 Claude</h2>
+    <p class="sub">兩個測試都做完後按「複製結果」，貼到對話或看板卡片。裡面沒有密碼，信箱只留開頭一個字。</p>
+    <div class="row">
+      <button id="copy">複製結果</button>
+      <button class="plain" id="reset">清掉重測</button>
+    </div>
+    <div id="copyMsg" class="res none hide"></div>
+    <textarea id="report" readonly class="hide"></textarea>
+  </section>
+</main>
+
+<script>
+"use strict";
+// Step 0 of the Google sign-in plan (board #217): does "Sign in with Google" work in this browser at all?
+// Two ways are tried, because an embedded-webview browser (iPhone Bluefy) may be refused by Google:
+//   A  Google Identity Services button (popup)
+//   B  full-page redirect to Google's OpenID Connect endpoint, ID token back in the URL fragment
+// The ID token is only decoded here to show who signed in. It is not verified, not stored and not sent anywhere;
+// localStorage keeps a short summary (masked e-mail) so both results survive the redirect of test B.
+
+// Filled in once Citty has created the OAuth client; until then the page asks for it (or takes ?cid=).
+const CLIENT_ID = "";
+
+const KEY = "ssoTest.v1";
+const $ = (id) => document.getElementById(id);
+// The redirect URI registered at Google is the folder (…/next-sso/), also when the page was opened as …/index.html
+const here = location.origin + location.pathname.replace(/index\.html$/, "");
+
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
+let state = load();
+
+const validCid = (s) => /^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$/.test(s);
+function clientId() {
+  if (CLIENT_ID) return CLIENT_ID;
+  const q = new URLSearchParams(location.search).get("cid");
+  if (q && validCid(q.trim())) { state.cid = q.trim(); save(state); }
+  return state.cid || "";
+}
+
+// "citty@endex.tw" → "c***@endex.tw": enough to tell which account, not a full address in a pasted report
+function maskEmail(e) {
+  const m = /^([^@])[^@]*(@.+)$/.exec(String(e || ""));
+  return m ? `${m[1]}***${m[2]}` : "";
+}
+
+function decodeJwt(token) {
+  const part = String(token || "").split(".")[1];
+  if (!part) throw new Error("不是 ID token");
+  const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function randomId() {
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function record(test, r) {
+  state[test] = { ...r, at: new Date().toISOString() };
+  save(state);
+  render();
+}
+
+// A Google answer → a result row. want: { aud, nonce } to compare with what the token says.
+function tokenResult(token, want) {
+  try {
+    const p = decodeJwt(token);
+    if (want.aud && p.aud !== want.aud) return { ok: false, text: "拿到的登入憑證不是給這個用戶端 ID 的" };
+    if (want.nonce && p.nonce !== want.nonce) return { ok: false, text: "登入憑證的檢查碼對不上（可能是舊的回應）" };
+    return {
+      ok: true, name: p.name || "", email: maskEmail(p.email), verified: p.email_verified === true,
+      hd: p.hd || "", mins: p.exp && p.iat ? Math.round((p.exp - p.iat) / 60) : 0,
+    };
+  } catch (e) {
+    return { ok: false, text: `讀不懂 Google 的回應：${e.message}` };
+  }
+}
+
+function describe(r) {
+  if (!r) return { cls: "none", text: "還沒測" };
+  if (r.pending) return { cls: "wait", text: "已經跳去 Google，還沒回來。被擋的話請按下面「測試 B 被擋」。" };
+  if (r.blocked) return { cls: "bad", text: `被 Google 擋下來${r.text ? `：${r.text}` : ""}` };
+  if (!r.ok) return { cls: "bad", text: `沒成功：${r.text || "原因不明"}` };
+  const parts = [`成功，登入的是 ${r.name || "（沒有名字）"}　${r.email}`];
+  if (!r.verified) parts.push("信箱未驗證");
+  if (r.hd) parts.push(`公司網域 ${r.hd}`);
+  return { cls: "ok", text: parts.join("；") };
+}
+
+function show(el, r) {
+  const d = describe(r);
+  el.className = `res ${d.cls}`;
+  el.textContent = d.text;
+}
+
+function envInfo() {
+  const ua = navigator.userAgent;
+  return {
+    "瀏覽器": /Bluefy/i.test(ua) ? "Bluefy" : /CriOS/i.test(ua) ? "Chrome（iPhone）" : /Edg\//.test(ua) ? "Edge"
+      : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "其他",
+    "藍牙（Web Bluetooth）": "bluetooth" in navigator ? "有" : "沒有",
+    "Google 登入元件": window.google?.accounts?.id ? "已載入" : (state.gsiFailed ? "載入失敗" : "載入中"),
+    "這頁的網址": here,
+    "User-Agent": ua,
+  };
+}
+
+function render() {
+  const env = $("env");
+  env.replaceChildren();
+  for (const [k, v] of Object.entries(envInfo())) {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v;
+    env.append(dt, dd);
+  }
+  show($("resA"), state.A);
+  show($("resB"), state.B);
+  const cid = clientId();
+  $("setup").classList.toggle("hide", !!cid);
+  $("goB").disabled = !cid;
+}
+
+function reportText() {
+  const line = (name, r) => {
+    const d = describe(r);
+    return `${name}：${d.text}${r?.at ? `（${r.at}）` : ""}`;
+  };
+  const env = envInfo();
+  return [
+    "Google 登入測試結果",
+    line("測試 A（按鈕）", state.A),
+    line("測試 B（整頁跳轉）", state.B),
+    ...Object.entries(env).map(([k, v]) => `${k}：${v}`),
+    `用戶端 ID 開頭：${clientId().slice(0, 6)}…`,
+  ].join("\n");
+}
+
+// ---------- test A: Google Identity Services button ----------
+
+function startGsi() {
+  const cid = clientId();
+  if (!cid || !window.google?.accounts?.id) return;
+  google.accounts.id.initialize({
+    client_id: cid, ux_mode: "popup", auto_select: false,
+    callback: (resp) => record("A", resp?.credential ? tokenResult(resp.credential, { aud: cid })
+      : { ok: false, text: "Google 沒有回傳登入憑證" }),
+  });
+  google.accounts.id.renderButton($("gbtn"), { theme: "outline", size: "large", text: "signin_with", locale: "zh-TW" });
+  render();
+}
+
+function loadGsi() {
+  const s = document.createElement("script");
+  s.src = "https://accounts.google.com/gsi/client";
+  s.async = true;
+  s.onload = () => { state.gsiFailed = false; startGsi(); render(); };
+  s.onerror = () => { state.gsiFailed = true; record("A", { ok: false, text: "Google 登入元件載入失敗（網路或被瀏覽器擋住）" }); };
+  document.head.append(s);
+}
+
+// ---------- test B: full-page redirect, ID token in the fragment ----------
+
+function startRedirect() {
+  const cid = clientId();
+  if (!cid) return;
+  const st = randomId(), nonce = randomId();
+  sessionStorage.setItem(`${KEY}.b`, JSON.stringify({ st, nonce }));
+  record("B", { pending: true });
+  const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  u.search = new URLSearchParams({
+    client_id: cid, redirect_uri: here, response_type: "id_token", scope: "openid email profile",
+    nonce, state: st, prompt: "select_account",
+  }).toString();
+  location.assign(u);
+}
+
+// Back from Google: "#id_token=…&state=…" or "#error=…&state=…". The fragment is removed from the address bar at once.
+function finishRedirect() {
+  if (!location.hash || location.hash.length < 2) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (!p.has("id_token") && !p.has("error")) return;
+  history.replaceState(null, "", here + location.search);
+  let sent = {};
+  try { sent = JSON.parse(sessionStorage.getItem(`${KEY}.b`)) || {}; } catch { /* nothing kept */ }
+  sessionStorage.removeItem(`${KEY}.b`);
+  if (p.get("error")) return record("B", { ok: false, text: `Google 回覆錯誤 ${p.get("error")}` });
+  if (!sent.st || p.get("state") !== sent.st) return record("B", { ok: false, text: "回來的檢查碼對不上（分頁可能被換掉了），請再按一次" });
+  record("B", tokenResult(p.get("id_token"), { aud: clientId(), nonce: sent.nonce }));
+}
+
+// ---------- buttons ----------
+
+$("cidSave").onclick = () => {
+  const v = $("cid").value.trim();
+  const msg = $("cidMsg");
+  msg.classList.remove("hide");
+  if (!validCid(v)) {
+    msg.className = "res bad";
+    msg.textContent = "這不像用戶端 ID：應該是一串數字、一個減號、一串英數字，結尾 .apps.googleusercontent.com";
+    return;
+  }
+  state.cid = v; save(state);
+  render(); startGsi();
+};
+$("goB").onclick = startRedirect;
+$("blockA").onclick = () => record("A", { blocked: true, text: $("blockText").value.trim() });
+$("blockB").onclick = () => record("B", { blocked: true, text: $("blockText").value.trim() });
+$("reset").onclick = () => { const cid = state.cid; state = cid ? { cid } : {}; save(state); render(); };
+$("copy").onclick = async () => {
+  const text = reportText();
+  const msg = $("copyMsg"), box = $("report");
+  msg.classList.remove("hide");
+  try {
+    await navigator.clipboard.writeText(text);
+    msg.className = "res ok"; msg.textContent = "已複製，可以貼到對話或看板卡片";
+  } catch {
+    box.classList.remove("hide"); box.value = text; box.focus(); box.select();
+    msg.className = "res wait"; msg.textContent = "這個瀏覽器不讓網頁直接複製：請長按下面的文字，全選後複製";
+  }
+};
+
+window.ssoTest = { decodeJwt, maskEmail, tokenResult, reportText, validCid };
+
+state.gsiFailed = false;
+finishRedirect();
+render();
+loadGsi();
+</script>
+</body>
+</html>
