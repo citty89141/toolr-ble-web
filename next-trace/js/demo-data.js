@@ -118,6 +118,9 @@ export function createDemoBackend(getRole) {
   let store = createDemoStore();
   const me = () => { const r = getRole(); return r === 'anon' ? null : store.members[r] || null; };
   const isStaff = (m) => !!m && m.status === 'active' && (m.role === 'admin' || m.role === 'endex');
+  // The full firmware image is for production-line burning: Endex staff only.
+  // Everyone else only gets the encrypted OTA/update file. The real database must enforce the same rule.
+  const forViewer = (rel) => { if (rel && !isStaff(me())) rel.fw_production_download_url = null; return rel; };
   const isCustomer = (m) => !!m && m.status === 'active' && m.role === 'customer';
 
   // --- what the caller may read (RLS) ---
@@ -212,7 +215,7 @@ export function createDemoBackend(getRole) {
     async listReleasesForModel(model) {
       await tick();
       const ids = new Set(store.version_vehicle_models.filter((v) => v.vehicle_model === model).map((v) => v.version_release_id));
-      return clone(store.version_releases.filter((r) => ids.has(r.id) && releaseVisible(r)));
+      return clone(store.version_releases.filter((r) => ids.has(r.id) && releaseVisible(r))).map(forViewer);
     },
 
     // rpc('lookup_known_issues') : same filters as the SQL function
@@ -234,7 +237,7 @@ export function createDemoBackend(getRole) {
             error_codes: k.error_codes, vehicle_models: k.vehicle_models, affected_fw_versions: k.affected_fw_versions,
             status: k.status, fixed_fw_version: k.fixed_fw_version, fixed_release_id: k.fixed_release_id,
             release_type: r?.release_type ?? null, release_version_number: r?.version_number ?? null, release_date: r?.release_date ?? null,
-            fw_production_version: r?.fw_production_version ?? null, fw_production_download_url: r?.fw_production_download_url ?? null,
+            fw_production_version: r?.fw_production_version ?? null, fw_production_download_url: isStaff(me()) ? (r?.fw_production_download_url ?? null) : null,
             fw_update_download_url: r?.fw_update_download_url ?? null, parameter_version: r?.parameter_version ?? null,
             parameter_download_url: r?.parameter_download_url ?? null, hardware_version: r?.hardware_version ?? null,
             hardware_download_url: r?.hardware_download_url ?? null, release_notes: r?.release_notes ?? null,

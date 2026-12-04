@@ -52,8 +52,8 @@ export function fmtDateTime(iso) {
 }
 
 const LINK_LABELS = [
-  ['fw_update_download_url', '韌體（更新用）'],
-  ['fw_production_download_url', '韌體（完整檔）'],
+  ['fw_update_download_url', '韌體（OTA 加密檔）'],
+  ['fw_production_download_url', '韌體（完整檔，產線燒錄用，僅 Endex 內部）'],
   ['parameter_download_url', '參數檔'],
   ['hardware_download_url', '硬體資料'],
 ];
