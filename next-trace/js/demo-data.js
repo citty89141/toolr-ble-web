@@ -7,6 +7,7 @@ export const DEMO_ROLES = [
   { key: 'a', label: '客戶 A' },
   { key: 'b', label: '客戶 B' },
   { key: 'staff', label: 'Endex 內部' },
+  { key: 'admin', label: '管理員' },
   { key: 'pending', label: '等待核准' },
   { key: 'rejected', label: '已停用' },
   { key: 'anon', label: '未登入' },
@@ -16,12 +17,17 @@ const drive = (id) => `https://drive.google.com/file/d/demo-${id}/view`;
 
 /** A fresh copy of all demo tables (column names follow the real tables). */
 export function createDemoStore() {
+  // Keys that are in DEMO_ROLES can be "signed in" with the switcher; the rest are only rows in the list.
   const members = {
-    a: { id: 'm-a', email: 'wang@a-bike.example', display_name: '王小明（A 車業）', role: 'customer', status: 'active', customer_scope: ['A 車業'], can_write_vehicle: false },
-    b: { id: 'm-b', email: 'lin@b-motor.example', display_name: '林小華（B 電動）', role: 'customer', status: 'active', customer_scope: ['B 電動'], can_write_vehicle: false },
-    staff: { id: 'm-staff', email: 'support@endex.example', display_name: 'Endex 工程師', role: 'endex', status: 'active', customer_scope: [], can_write_vehicle: true },
-    pending: { id: 'm-pending', email: 'newbie@a-bike.example', display_name: '新同事', role: 'customer', status: 'pending', customer_scope: [], can_write_vehicle: false },
-    rejected: { id: 'm-rej', email: 'old@b-motor.example', display_name: '離職同事', role: 'customer', status: 'disabled', customer_scope: ['B 電動'], can_write_vehicle: false },
+    a: { id: 'm-a', email: 'wang@a-bike.example', display_name: '王小明（A 車業）', role: 'customer', status: 'active', customer_scope: ['A 車業'], can_write_vehicle: false, created_at: '2026-10-01T02:00:00Z' },
+    b: { id: 'm-b', email: 'lin@b-motor.example', display_name: '林小華（B 電動）', role: 'customer', status: 'active', customer_scope: ['B 電動'], can_write_vehicle: false, created_at: '2026-10-02T02:00:00Z' },
+    staff: { id: 'm-staff', email: 'support@endex.example', display_name: 'Endex 工程師', role: 'endex', status: 'active', customer_scope: [], can_write_vehicle: true, created_at: '2026-09-20T02:00:00Z' },
+    admin: { id: 'm-admin', email: 'boss@endex.example', display_name: 'Endex 管理員', role: 'admin', status: 'active', customer_scope: [], can_write_vehicle: true, created_at: '2026-09-01T02:00:00Z' },
+    admin2: { id: 'm-admin2', email: 'backup-admin@endex.example', display_name: '備用管理員', role: 'admin', status: 'active', customer_scope: [], can_write_vehicle: true, created_at: '2026-09-02T02:00:00Z' },
+    pending: { id: 'm-pending', email: 'newbie@a-bike.example', display_name: '新同事', role: 'customer', status: 'pending', customer_scope: [], can_write_vehicle: false, created_at: '2026-12-03T09:30:00Z' },
+    p2: { id: 'm-p2', email: 'sales@c-bike.example', display_name: '周老闆（C 自行車）', role: 'customer', status: 'pending', customer_scope: [], can_write_vehicle: false, created_at: '2026-12-04T01:10:00Z' },
+    p3: { id: 'm-p3', email: 'new-engineer@endex.example', display_name: '新進工程師', role: 'customer', status: 'pending', customer_scope: [], can_write_vehicle: false, created_at: '2026-12-04T06:45:00Z' },
+    rejected: { id: 'm-rej', email: 'old@b-motor.example', display_name: '離職同事', role: 'customer', status: 'disabled', customer_scope: ['B 電動'], can_write_vehicle: false, created_at: '2026-10-05T02:00:00Z' },
   };
 
   const hardware_sigs = [
@@ -49,11 +55,16 @@ export function createDemoStore() {
     }));
   };
   const shipments = [
-    { id: 's1', ship_date: '2025-09-10', customer: 'A 車業', vehicle_model: 'AX-500 城市車', po_no: 'PO-A-2509', version: 'V1', note: '第一批，客戶要求加貼序號標籤' },
-    { id: 's2', ship_date: '2026-06-25', customer: 'A 車業', vehicle_model: 'AX-C1 輕跨', po_no: 'PO-A-2606', version: 'V1', note: null },
-    { id: 's3', ship_date: '2025-03-02', customer: 'B 電動', vehicle_model: 'BX-1000 貨運', po_no: 'PO-B-2503', version: 'V1', note: '保固 12 個月' },
-    { id: 's4', ship_date: '2026-09-15', customer: 'B 電動', vehicle_model: 'BX-S2 都會', po_no: 'PO-B-2609', version: 'V1', note: null },
-    { id: 's5', ship_date: '2026-01-12', customer: 'C 自行車', vehicle_model: 'CX-9 通勤', po_no: 'PO-C-2601', version: 'V1', note: '舊資料，尚未補上硬體識別' },
+    { id: 's1', ship_date: '2025-09-10', customer: 'A 車業', vehicle_model: 'AX-500 城市車', po_no: 'PO-A-2509', version: 'V1' },
+    { id: 's2', ship_date: '2026-06-25', customer: 'A 車業', vehicle_model: 'AX-C1 輕跨', po_no: 'PO-A-2606', version: 'V1' },
+    { id: 's3', ship_date: '2025-03-02', customer: 'B 電動', vehicle_model: 'BX-1000 貨運', po_no: 'PO-B-2503', version: 'V1' },
+    { id: 's4', ship_date: '2026-09-15', customer: 'B 電動', vehicle_model: 'BX-S2 都會', po_no: 'PO-B-2609', version: 'V1' },
+    { id: 's5', ship_date: '2026-01-12', customer: 'C 自行車', vehicle_model: 'CX-9 通勤', po_no: 'PO-C-2601', version: 'V1' },
+  ];
+  const shipment_internal = [
+    { shipment_id: 's1', note: '第一批，客戶要求加貼序號標籤' },
+    { shipment_id: 's3', note: '保固 12 個月' },
+    { shipment_id: 's5', note: '舊資料，尚未補上硬體識別' },
   ];
   const components = [
     ...batch('s1', { warranty: 24, battery: 'BAT-36V10', batRange: ['B2509-0001', 'B2509-0050'], motor: 'MOT-250H', motRange: ['M250901', 'M250950'], sensor: 'SEN-T1', senRange: ['T0910-001', 'T0910-050'], display: 'DSP-LCD3', disRange: ['D0910-001', 'D0910-050'],
@@ -67,15 +78,31 @@ export function createDemoStore() {
     ...batch('s5', { warranty: 24, battery: 'BAT-36V10', batRange: ['B2601-0001', 'B2601-0010'], motor: 'MOT-250H', motRange: ['M260101', 'M260110'], sensor: 'SEN-T1', senRange: ['T0112-001', 'T0112-010'], display: 'DSP-LCD3', disRange: ['D0112-001', 'D0112-010'],
       ctrl: { model: 'CTL-X', range: ['260112001', '260112010'], hw: '舊版', fw: 'UC1.1.0', param: 'P1.0' } }),
   ];
+  // Controller rows: ids are c-<shipment>-0. Full factory firmware link + note are staff-only.
+  const component_internal = [
+    { component_id: 'c-s1-0', fw_prod_download_url: drive('s1-ctrl-full'), note: '序號標籤第一批，產線燒錄用 UC1.2.0' },
+    { component_id: 'c-s2-0', fw_prod_download_url: drive('s2-ctrl-full'), note: null },
+    { component_id: 'c-s5-0', fw_prod_download_url: null, note: '硬體版本欄位寫「舊版」，需要補 SIG' },
+  ];
 
   const version_releases = [
-    { id: 'r1', release_type: '韌體', version_number: 'V1.3', release_date: '2026-10-20', fw_production_version: 'UC1.3.0', fw_production_download_url: drive('uc130-prod'), fw_update_download_url: drive('uc130-upd'), parameter_version: 'P1.1', parameter_download_url: drive('p11'), hardware_version: null, hardware_download_url: null, release_notes: '修正低速起步時偶發出現 E21 的問題。', is_active: true },
-    { id: 'r0', release_type: '韌體', version_number: 'V1.2', release_date: '2025-08-20', fw_production_version: 'UC1.2.0', fw_production_download_url: drive('uc120-prod'), fw_update_download_url: null, parameter_version: 'P1.0', parameter_download_url: null, hardware_version: null, hardware_download_url: null, release_notes: '量產版本。', is_active: true },
-    { id: 'rx', release_type: '韌體', version_number: 'V1.4-beta', release_date: '2026-11-30', fw_production_version: 'UC1.4.0', fw_production_download_url: drive('uc140-beta'), fw_update_download_url: null, release_notes: '測試中，尚未下架或公開。', is_active: false },
-    { id: 'r2', release_type: '韌體', version_number: 'V2.0.1', release_date: '2026-06-01', fw_production_version: 'CA2.0.1', fw_production_download_url: drive('ca201'), fw_update_download_url: drive('ca201-upd'), parameter_version: 'P2.0', parameter_download_url: null, release_notes: '量產版本。', is_active: true },
-    { id: 'r3', release_type: '韌體', version_number: 'V1.0.4', release_date: '2025-02-10', fw_production_version: 'UC1.0.4', fw_production_download_url: drive('uc104'), fw_update_download_url: null, release_notes: '量產版本。', is_active: true },
-    { id: 'r4', release_type: '韌體', version_number: 'V1.1.0', release_date: '2025-11-05', fw_production_version: 'UC1.1.0', fw_production_download_url: drive('uc110'), fw_update_download_url: drive('uc110-upd'), release_notes: '修正顯示器偶發黑屏。', is_active: true },
-    { id: 'r5', release_type: '韌體', version_number: 'V1.0', release_date: '2026-01-05', fw_production_version: 'UC1.1.0', fw_production_download_url: drive('x'), release_notes: '只有 Endex 內部看得到（沒有列任何車型）。', is_active: true },
+    { id: 'r1', release_type: '韌體', version_number: 'V1.3', release_date: '2026-10-20', fw_production_version: 'UC1.3.0', fw_update_download_url: drive('uc130-upd'), parameter_version: 'P1.1', parameter_download_url: drive('p11'), hardware_version: null, hardware_download_url: null, release_notes: '修正低速起步時偶發出現 E21 的問題。', is_active: true },
+    { id: 'r0', release_type: '韌體', version_number: 'V1.2', release_date: '2025-08-20', fw_production_version: 'UC1.2.0', fw_update_download_url: null, parameter_version: 'P1.0', parameter_download_url: null, hardware_version: null, hardware_download_url: null, release_notes: '量產版本。', is_active: true },
+    { id: 'rx', release_type: '韌體', version_number: 'V1.4-beta', release_date: '2026-11-30', fw_production_version: 'UC1.4.0', fw_update_download_url: null, release_notes: '測試中，尚未下架或公開。', is_active: false },
+    { id: 'r2', release_type: '韌體', version_number: 'V2.0.1', release_date: '2026-06-01', fw_production_version: 'CA2.0.1', fw_update_download_url: drive('ca201-upd'), parameter_version: 'P2.0', parameter_download_url: null, release_notes: '量產版本。', is_active: true },
+    { id: 'r3', release_type: '韌體', version_number: 'V1.0.4', release_date: '2025-02-10', fw_production_version: 'UC1.0.4', fw_update_download_url: null, release_notes: '量產版本。', is_active: true },
+    { id: 'r4', release_type: '韌體', version_number: 'V1.1.0', release_date: '2025-11-05', fw_production_version: 'UC1.1.0', fw_update_download_url: drive('uc110-upd'), release_notes: '修正顯示器偶發黑屏。', is_active: true },
+    { id: 'r5', release_type: '韌體', version_number: 'V1.0', release_date: '2026-01-05', fw_production_version: 'UC1.1.0', release_notes: '只有 Endex 內部看得到（沒有列任何車型）。', is_active: true },
+  ];
+  // FULL firmware image (production line): staff-only side table, never returned to customers.
+  const version_release_internal = [
+    { version_release_id: 'r1', fw_production_download_url: drive('uc130-prod') },
+    { version_release_id: 'r0', fw_production_download_url: drive('uc120-prod') },
+    { version_release_id: 'rx', fw_production_download_url: drive('uc140-beta') },
+    { version_release_id: 'r2', fw_production_download_url: drive('ca201') },
+    { version_release_id: 'r3', fw_production_download_url: drive('uc104') },
+    { version_release_id: 'r4', fw_production_download_url: drive('uc110') },
+    { version_release_id: 'r5', fw_production_download_url: drive('x') },
   ];
   const version_vehicle_models = [
     { version_release_id: 'r1', vehicle_model: 'AX-500 城市車' },
@@ -94,17 +121,24 @@ export function createDemoStore() {
   ];
 
   const issues = [
-    { id: 'i1', reporter_id: 'm-a', reporter_name: '王小明（A 車業）', reporter_role: 'customer', customer: 'A 車業', created_at_utc: '2026-11-02T03:10:00Z', status: 'resolved', target_sn: '20250910-017', target_vehicle: 'AX-500 城市車', target_ship_date: '2025-09-10', usage_scenario: '上班通勤，低速起步', issue_phenomenon: '起步時儀表跳 E21，過一下又正常', category: '儀表顯示異常', entry_path: 'manual', product_line: 'uart', error_codes: ['E21'], reported_fw_version: 'UC1.2.0', engineer_judgment: '確認為已知問題 UART-008。', handling_method: '請更新到 UC1.3.0。', judgment_remarks: null, internal_ref: 'UART-008', fixed_in_version: 'UC1.3.0', issue_attachments: [] },
-    { id: 'i2', reporter_id: 'm-a', reporter_name: '王小明（A 車業）', reporter_role: 'customer', customer: 'A 車業', created_at_utc: '2026-11-20T08:00:00Z', status: 'in_progress', target_sn: '260625012', target_vehicle: 'AX-C1 輕跨', target_ship_date: '2026-06-25', usage_scenario: '山區送貨，連續爬坡', issue_phenomenon: '爬坡十分鐘後 E35，助力變小', category: '沒有助力／助力異常', entry_path: 'ble', product_line: 'can', error_codes: ['E35'], reported_fw_version: 'CA2.0.1', engineer_judgment: '已和 CAN-020 合併追蹤。', handling_method: null, judgment_remarks: null, internal_ref: 'CAN-020', fixed_in_version: null, issue_attachments: [{ url: drive('log1'), name: '錄製檔', kind: 'log' }] },
-    { id: 'i3', reporter_id: 'm-a2', reporter_name: '陳大文（A 車業）', reporter_role: 'customer', customer: 'A 車業', created_at_utc: '2026-11-28T02:00:00Z', status: 'waiting_customer', target_sn: null, target_vehicle: 'AX-500 城市車', target_ship_date: null, usage_scenario: '客戶退回的車', issue_phenomenon: '偶爾沒反應', category: '無法啟動／沒電', entry_path: 'manual', product_line: 'uart', error_codes: [], reported_fw_version: null, engineer_judgment: null, handling_method: '請提供出貨日期或序號，才能確認是哪一批。', judgment_remarks: null, internal_ref: null, fixed_in_version: null, issue_attachments: [] },
-    { id: 'i4', reporter_id: 'm-b', reporter_name: '林小華（B 電動）', reporter_role: 'customer', customer: 'B 電動', created_at_utc: '2026-12-01T05:00:00Z', status: 'new', target_sn: '20250302-005', target_vehicle: 'BX-1000 貨運', target_ship_date: '2025-03-02', usage_scenario: '載貨', issue_phenomenon: '重載會斷電', category: '突然斷電', entry_path: 'manual', product_line: 'uart', error_codes: ['E12'], reported_fw_version: 'UC1.0.4', engineer_judgment: null, handling_method: null, judgment_remarks: null, internal_ref: null, fixed_in_version: null, issue_attachments: [] },
-    { id: 'i5', reporter_id: 'm-c', reporter_name: '周老闆（C 自行車）', reporter_role: 'customer', customer: 'C 自行車', created_at_utc: '2026-12-02T05:00:00Z', status: 'new', target_sn: '260112003', target_vehicle: 'CX-9 通勤', target_ship_date: '2026-01-12', usage_scenario: '', issue_phenomenon: '顯示器黑屏', category: '儀表顯示異常', entry_path: 'manual', product_line: null, error_codes: [], reported_fw_version: null, engineer_judgment: null, handling_method: null, judgment_remarks: null, internal_ref: null, fixed_in_version: null, issue_attachments: [] },
+    { id: 'i1', reporter_id: 'm-a', reporter_name: '王小明（A 車業）', reporter_role: 'customer', customer: 'A 車業', created_at_utc: '2026-11-02T03:10:00Z', status: 'resolved', target_sn: '20250910-017', target_vehicle: 'AX-500 城市車', target_ship_date: '2025-09-10', usage_scenario: '上班通勤，低速起步', issue_phenomenon: '起步時儀表跳 E21，過一下又正常', category: '儀表顯示異常', entry_path: 'manual', product_line: 'uart', error_codes: ['E21'], reported_fw_version: 'UC1.2.0', engineer_judgment: '確認為已知問題 UART-008。', handling_method: '請更新到 UC1.3.0。', judgment_remarks: null, known_issue_id: null, fixed_in_version: 'UC1.3.0', issue_attachments: [] },
+    { id: 'i2', reporter_id: 'm-a', reporter_name: '王小明（A 車業）', reporter_role: 'customer', customer: 'A 車業', created_at_utc: '2026-11-20T08:00:00Z', status: 'in_progress', target_sn: '260625012', target_vehicle: 'AX-C1 輕跨', target_ship_date: '2026-06-25', usage_scenario: '山區送貨，連續爬坡', issue_phenomenon: '爬坡十分鐘後 E35，助力變小', category: '沒有助力／助力異常', entry_path: 'ble', product_line: 'can', error_codes: ['E35'], reported_fw_version: 'CA2.0.1', engineer_judgment: '已和 CAN-020 合併追蹤。', handling_method: null, judgment_remarks: null, known_issue_id: null, fixed_in_version: null, issue_attachments: [{ url: drive('log1'), name: '錄製檔', kind: 'log' }] },
+    { id: 'i3', reporter_id: 'm-a2', reporter_name: '陳大文（A 車業）', reporter_role: 'customer', customer: 'A 車業', created_at_utc: '2026-11-28T02:00:00Z', status: 'waiting_customer', target_sn: null, target_vehicle: 'AX-500 城市車', target_ship_date: null, usage_scenario: '客戶退回的車', issue_phenomenon: '偶爾沒反應', category: '無法啟動／沒電', entry_path: 'manual', product_line: 'uart', error_codes: [], reported_fw_version: null, engineer_judgment: null, handling_method: '請提供出貨日期或序號，才能確認是哪一批。', judgment_remarks: null, known_issue_id: null, fixed_in_version: null, issue_attachments: [] },
+    { id: 'i4', reporter_id: 'm-b', reporter_name: '林小華（B 電動）', reporter_role: 'customer', customer: 'B 電動', created_at_utc: '2026-12-01T05:00:00Z', status: 'new', target_sn: '20250302-005', target_vehicle: 'BX-1000 貨運', target_ship_date: '2025-03-02', usage_scenario: '載貨', issue_phenomenon: '重載會斷電', category: '突然斷電', entry_path: 'manual', product_line: 'uart', error_codes: ['E12'], reported_fw_version: 'UC1.0.4', engineer_judgment: null, handling_method: null, judgment_remarks: null, known_issue_id: null, fixed_in_version: null, issue_attachments: [] },
+    { id: 'i5', reporter_id: 'm-c', reporter_name: '周老闆（C 自行車）', reporter_role: 'customer', customer: 'C 自行車', created_at_utc: '2026-12-02T05:00:00Z', status: 'new', target_sn: '260112003', target_vehicle: 'CX-9 通勤', target_ship_date: '2026-01-12', usage_scenario: '', issue_phenomenon: '顯示器黑屏', category: '儀表顯示異常', entry_path: 'manual', product_line: null, error_codes: [], reported_fw_version: null, engineer_judgment: null, handling_method: null, judgment_remarks: null, known_issue_id: null, fixed_in_version: null, issue_attachments: [] },
+  ];
+  const issue_internal = [
+    { issue_id: 'i1', internal_ref: 'UART-008', assignee_id: 'm-staff' },
+    { issue_id: 'i2', internal_ref: 'CAN-020', assignee_id: 'm-staff' },
   ];
   const issue_internal_notes = [
-    { issue_id: 'i1', body: '客戶 A 的第一批；已通知業務。', author: 'Endex 工程師', created_at: '2026-11-03T01:00:00Z' },
-    { issue_id: 'i2', body: '懷疑馬達溫升，待要錄製檔。', author: 'Endex 工程師', created_at: '2026-11-21T01:00:00Z' },
+    { id: 'n1', issue_id: 'i1', body: '客戶 A 的第一批；已通知業務。', author_id: 'm-staff', created_at: '2026-11-03T01:00:00Z' },
+    { id: 'n2', issue_id: 'i2', body: '懷疑馬達溫升，待要錄製檔。', author_id: 'm-staff', created_at: '2026-11-21T01:00:00Z' },
   ];
-  return { members, hardware_sigs, shipments, components, version_releases, version_vehicle_models, known_issues, issues, issue_internal_notes, seq: 100 };
+  return {
+    members, hardware_sigs, shipments, shipment_internal, components, component_internal, version_releases, version_release_internal,
+    version_vehicle_models, known_issues, issues, issue_internal, issue_internal_notes, seq: 100,
+  };
 }
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -118,9 +152,12 @@ export function createDemoBackend(getRole) {
   let store = createDemoStore();
   const me = () => { const r = getRole(); return r === 'anon' ? null : store.members[r] || null; };
   const isStaff = (m) => !!m && m.status === 'active' && (m.role === 'admin' || m.role === 'endex');
-  // The full firmware image is for production-line burning: Endex staff only.
-  // Everyone else only gets the encrypted OTA/update file. The real database must enforce the same rule.
-  const forViewer = (rel) => { if (rel && !isStaff(me())) rel.fw_production_download_url = null; return rel; };
+  // The full firmware image is for production-line burning: Endex staff only. It lives in side
+  // tables (shipment_internal, component_internal, version_release_internal, issue_internal) that
+  // only staff queries embed. For everyone else the key is ABSENT (never null-filled), like the
+  // real database where the query does not ask for it. api-supabase.js returns the same shapes.
+  const withSide = (row, sideKey, rows, fk) =>
+    (isStaff(me()) ? { ...row, [sideKey]: rows.find((r) => r[fk] === row.id) || null } : { ...row });
   const isCustomer = (m) => !!m && m.status === 'active' && m.role === 'customer';
 
   // --- what the caller may read (RLS) ---
@@ -155,6 +192,8 @@ export function createDemoBackend(getRole) {
     if (isCustomer(m)) return store.issues.filter((i) => i.customer && m.customer_scope.includes(i.customer));
     return [];
   };
+  // An issue as the pages get it: staff also get the issue_internal side object (or null); customers never.
+  const issueShape = (i) => withSide(i, 'issue_internal', store.issue_internal, 'issue_id');
   const sigOf = (c) => store.hardware_sigs.find((h) => h.sig === c.sig);
 
   return {
@@ -162,6 +201,59 @@ export function createDemoBackend(getRole) {
     reset() { store = createDemoStore(); },
 
     async getMember() { await tick(); const m = me(); return m ? clone(m) : null; },
+
+    // ---- member management: members table, admin only (policies + guard trigger) ----
+    // An admin reads every row; everybody else only their own row.
+    async listMembers() {
+      await tick();
+      const m = me();
+      if (!m) return [];
+      if (m.status === 'active' && m.role === 'admin') return clone(Object.values(store.members)).sort((a, b) => a.created_at.localeCompare(b.created_at));
+      return [clone(m)];
+    },
+    // update members set ... where id = :id ; resolves to the new row, or null when RLS hides the row
+    async updateMember(id, patch) {
+      await tick();
+      const actor = me();
+      const target = Object.values(store.members).find((x) => x.id === id);
+      if (!actor || actor.status !== 'active' || actor.role !== 'admin' || !target) return null;
+      const allowed = ['display_name', 'role', 'status', 'customer_scope', 'can_write_vehicle'];
+      for (const k of Object.keys(patch)) if (!allowed.includes(k)) throw new Error(`permission denied for column ${k}`);
+      if (patch.role !== undefined && !['admin', 'endex', 'customer'].includes(patch.role)) throw new Error('members_role_check');
+      if (patch.status !== undefined && !['pending', 'active', 'rejected', 'disabled'].includes(patch.status)) throw new Error('members_status_check');
+      const next = { ...target, ...clone(patch) };
+      const guarded = ['role', 'status', 'customer_scope', 'can_write_vehicle'];
+      if (actor.id === target.id && guarded.some((k) => JSON.stringify(next[k]) !== JSON.stringify(target[k]))) {
+        const e = new Error('you cannot change your own role, status, customer scope or can_write_vehicle');
+        e.code = '42501';
+        throw e;
+      }
+      // trigger: role changed and the flag was not changed in the same UPDATE -> role default
+      if (next.role !== target.role && next.can_write_vehicle === target.can_write_vehicle) next.can_write_vehicle = next.role === 'admin' || next.role === 'endex';
+      if (next.status === 'active' && target.status !== 'active') { next.approved_at = new Date().toISOString(); next.approved_by = actor.id; }
+      Object.assign(target, next);
+      return clone(target);
+    },
+    // distinct shipments.customer (what an admin may put in customer_scope)
+    async listCustomerNames() {
+      await tick();
+      return [...new Set(shipmentsVisible().map((s) => s.customer))].sort((a, b) => a.localeCompare(b));
+    },
+    // view controllers_missing_product_line (staff only, empty for everyone else)
+    async listControllersMissingProductLine() {
+      await tick();
+      if (!isStaff(me())) return [];
+      const ships = new Map(store.shipments.map((s) => [s.id, s]));
+      return clone(store.components
+        .filter((c) => c.component_type === 'Controller' && !c.product_line)
+        .map((c) => {
+          const s = ships.get(c.shipment_id);
+          return {
+            component_id: c.id, shipment_id: s.id, ship_date: s.ship_date, customer: s.customer, vehicle_model: s.vehicle_model,
+            po_no: s.po_no, part_no: c.part_no, model: c.model, hw_version: c.hw_version, sig: c.sig, sn_start: c.sn_start, sn_end: c.sn_end,
+          };
+        }));
+    },
 
     // rpc('lookup_serial')
     async lookupSerial(sn) {
@@ -186,7 +278,11 @@ export function createDemoBackend(getRole) {
       await tick();
       const s = shipmentsVisible().find((x) => x.id === shipmentId);
       if (!s) return null;
-      return clone({ shipment: s, components: componentsVisible().filter((c) => c.shipment_id === shipmentId) });
+      return clone({
+        shipment: withSide(s, 'shipment_internal', store.shipment_internal, 'shipment_id'),
+        components: componentsVisible().filter((c) => c.shipment_id === shipmentId)
+          .map((c) => withSide(c, 'component_internal', store.component_internal, 'component_id')),
+      });
     },
 
     // view vehicle_model_info
@@ -215,7 +311,8 @@ export function createDemoBackend(getRole) {
     async listReleasesForModel(model) {
       await tick();
       const ids = new Set(store.version_vehicle_models.filter((v) => v.vehicle_model === model).map((v) => v.version_release_id));
-      return clone(store.version_releases.filter((r) => ids.has(r.id) && releaseVisible(r))).map(forViewer);
+      return clone(store.version_releases.filter((r) => ids.has(r.id) && releaseVisible(r))
+        .map((r) => withSide(r, 'version_release_internal', store.version_release_internal, 'version_release_id')));
     },
 
     // rpc('lookup_known_issues') : same filters as the SQL function
@@ -237,7 +334,7 @@ export function createDemoBackend(getRole) {
             error_codes: k.error_codes, vehicle_models: k.vehicle_models, affected_fw_versions: k.affected_fw_versions,
             status: k.status, fixed_fw_version: k.fixed_fw_version, fixed_release_id: k.fixed_release_id,
             release_type: r?.release_type ?? null, release_version_number: r?.version_number ?? null, release_date: r?.release_date ?? null,
-            fw_production_version: r?.fw_production_version ?? null, fw_production_download_url: isStaff(me()) ? (r?.fw_production_download_url ?? null) : null,
+            fw_production_version: r?.fw_production_version ?? null,
             fw_update_download_url: r?.fw_update_download_url ?? null, parameter_version: r?.parameter_version ?? null,
             parameter_download_url: r?.parameter_download_url ?? null, hardware_version: r?.hardware_version ?? null,
             hardware_download_url: r?.hardware_download_url ?? null, release_notes: r?.release_notes ?? null,
@@ -260,17 +357,18 @@ export function createDemoBackend(getRole) {
       return clone(issuesVisible()
         .filter((i) => !onlyMine || (m && i.reporter_id === m.id))
         .sort((a, b) => b.created_at_utc.localeCompare(a.created_at_utc))
-        .slice(0, limit));
+        .slice(0, limit)
+        .map(issueShape));
     },
     async listIssuesForModel(customer, model) {
       await tick();
-      return clone(issuesVisible().filter((i) => i.customer === customer && i.target_vehicle === model));
+      return clone(issuesVisible().filter((i) => i.customer === customer && i.target_vehicle === model).map(issueShape));
     },
     async getIssue(id) {
       await tick();
       const i = issuesVisible().find((x) => x.id === id);
       if (!i) return null;
-      const out = clone(i);
+      const out = clone(issueShape(i));
       out.internal_notes = isStaff(me()) ? clone(store.issue_internal_notes.filter((n) => n.issue_id === id)) : null;
       return out;
     },
@@ -288,7 +386,7 @@ export function createDemoBackend(getRole) {
         usage_scenario: p.usage_scenario || '', issue_phenomenon: p.issue_phenomenon || '', category: p.category || null,
         entry_path: p.entry_path, product_line: p.product_line || null, error_codes: p.error_codes || [],
         reported_fw_version: p.reported_fw_version || null, engineer_judgment: null, handling_method: null, judgment_remarks: null,
-        internal_ref: null, fixed_in_version: null, issue_attachments: clone(p.attachments || []),
+        known_issue_id: null, fixed_in_version: null, issue_attachments: clone(p.attachments || []),
       });
       return { id };
     },

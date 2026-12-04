@@ -1,16 +1,27 @@
-// REAL implementation of the data layer (Supabase). *** UNTESTED ***
-// Written against docs/WEB_REBUILD_DB.md and supabase/migrations/; the real project is
-// not configured yet, so nothing here has ever run against a live database.
-// Every permission decision is made by the database (RLS); this file only asks.
+// REAL implementation of the data layer (Supabase). *** NOTHING BEHIND SIGN-IN HAS BEEN RUN ***
+// Written against docs/WEB_REBUILD_DB.md and supabase/migrations/ (final schema, incl. the
+// staff-only side tables of 000550). Only anonymous requests were ever sent to the real project
+// (tests-live/anon-smoke.mjs). Every permission decision is made by the database (RLS).
+//
+// Shapes returned to the pages are identical to api-demo / demo-data.js:
+//   staff     -> rows carry side objects: shipments.shipment_internal, components.component_internal,
+//                version_releases.version_release_internal, issues.issue_internal (object or null)
+//   customers -> those keys are absent, and the side tables are never requested.
 import { beginSignIn, finishSignIn } from './google-auth.js';
 
 // Pinned version; loaded only in real mode (demo mode never touches the network).
 const SUPABASE_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 
-const must = ({ data, error }) => { if (error) throw new Error(error.message || String(error)); return data; };
+const must = ({ data, error }) => {
+  if (error) { const e = new Error(error.message || String(error)); e.code = error.code; throw e; }
+  return data;
+};
+// 1:1 side tables embed as an object (the FK is also the primary key); tolerate a one-element array.
+const one = (x) => (Array.isArray(x) ? x[0] || null : x ?? null);
 
-export async function createSupabaseImpl({ config, storage, loc, history }) {
-  const { createClient } = await import(SUPABASE_ESM);
+/** opts.createClient: tests inject a fake client; normally the pinned CDN build is loaded here. */
+export async function createSupabaseImpl({ config, storage, loc, history, createClient: injected }) {
+  const createClient = injected || (await import(SUPABASE_ESM)).createClient;
   const sb = createClient(config.supabaseUrl, config.supabaseKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'implicit' },
   });
@@ -29,7 +40,12 @@ export async function createSupabaseImpl({ config, storage, loc, history }) {
   }
 
   let memberCache;
-  return {
+  const isStaffCache = () => !!memberCache && memberCache.status === 'active' && (memberCache.role === 'admin' || memberCache.role === 'endex');
+  const staffNow = async () => {
+    if (memberCache === undefined) await impl.getMember();
+    return isStaffCache();
+  };
+  const impl = {
     mode: 'supabase',
     authError,
 
@@ -49,20 +65,31 @@ export async function createSupabaseImpl({ config, storage, loc, history }) {
       return must(await sb.rpc('lookup_serial', { p_sn: sn, p_component_type: 'Controller' })) || [];
     },
     async getBatch(shipmentId) {
+      const staff = await staffNow();   // customers never ask for the side tables
       const [s, c] = await Promise.all([
-        sb.from('shipments').select('*').eq('id', shipmentId).maybeSingle(),
-        sb.from('components').select('*').eq('shipment_id', shipmentId).order('component_type'),
+        sb.from('shipments').select(staff ? '*, shipment_internal(*)' : '*').eq('id', shipmentId).maybeSingle(),
+        sb.from('components').select(staff ? '*, component_internal(*)' : '*').eq('shipment_id', shipmentId).order('component_type'),
       ]);
       const shipment = must(s);
-      return shipment ? { shipment, components: must(c) || [] } : null;
+      if (!shipment) return null;
+      const components = must(c) || [];
+      if (staff) {
+        shipment.shipment_internal = one(shipment.shipment_internal);
+        for (const x of components) x.component_internal = one(x.component_internal);
+      }
+      return { shipment, components };
     },
     async listModels() {
       return must(await sb.from('vehicle_model_info').select('*').order('vehicle_model')) || [];
     },
     async listReleasesForModel(model) {
       // version_vehicle_models -> version_releases (RLS hides what this person may not see)
-      const rows = must(await sb.from('version_vehicle_models').select('version_releases(*)').eq('vehicle_model', model)) || [];
-      return rows.map((r) => r.version_releases).filter(Boolean);
+      const staff = await staffNow();
+      const rows = must(await sb.from('version_vehicle_models')
+        .select(staff ? 'version_releases(*, version_release_internal(*))' : 'version_releases(*)').eq('vehicle_model', model)) || [];
+      const rels = rows.map((r) => r.version_releases).filter(Boolean);
+      if (staff) for (const r of rels) r.version_release_internal = one(r.version_release_internal);
+      return rels;
     },
     async lookupKnownIssues({ model = null, code = null } = {}) {
       return must(await sb.rpc('lookup_known_issues', { p_vehicle_model: model, p_error_code: code })) || [];
@@ -71,27 +98,51 @@ export async function createSupabaseImpl({ config, storage, loc, history }) {
       return must(await sb.from('hardware_sigs').select('*').eq('sig', sig).maybeSingle());
     },
     async listIssues({ onlyMine = false, limit = 100 } = {}) {
-      let q = sb.from('issues').select('*').order('created_at_utc', { ascending: false }).limit(limit);
+      let q = sb.from('issues').select(await issueSelect()).order('created_at_utc', { ascending: false }).limit(limit);
       if (onlyMine) {
         if (!memberCache) await this.getMember();
         q = q.eq('reporter_id', memberCache?.id);
       }
-      return must(await q) || [];
+      return fixIssues(must(await q) || []);
     },
     async listIssuesForModel(customer, model) {
       // ASSUMPTION: issues.target_vehicle holds the vehicle model name (see report questions).
-      return must(await sb.from('issues').select('*').eq('customer', customer).eq('target_vehicle', model)) || [];
+      return fixIssues(must(await sb.from('issues').select(await issueSelect()).eq('customer', customer).eq('target_vehicle', model)) || []);
     },
     async getIssue(id) {
-      const issue = must(await sb.from('issues').select('*, issue_attachments(*)').eq('id', id).maybeSingle());
+      const staff = await staffNow();
+      const issue = must(await sb.from('issues').select(await issueSelect()).eq('id', id).maybeSingle());
       if (!issue) return null;
-      issue.issue_attachments = issue.issue_attachments || [];
+      fixIssues([issue]);
       issue.internal_notes = null;
-      if (memberCache && (memberCache.role === 'admin' || memberCache.role === 'endex')) {
-        issue.internal_notes = must(await sb.from('issue_internal_notes').select('*').eq('issue_id', id)) || [];
+      if (staff) {
+        issue.internal_notes = must(await sb.from('issue_internal_notes').select('*').eq('issue_id', id).order('created_at')) || [];
       }
       return issue;
     },
+    // ---- 帳號管理: members table (admin reads all; policies + guard trigger decide the rest) ----
+    async listMembers() {
+      return must(await sb.from('members').select('*').order('created_at')) || [];
+    },
+    // Resolves to the updated row, or null when no row was changed (RLS hides it / not allowed).
+    async updateMember(id, patch) {
+      return must(await sb.from('members').update(patch).eq('id', id).select().maybeSingle());
+    },
+    // distinct shipments.customer; PostgREST returns at most 1000 rows per request, so page through.
+    async listCustomerNames() {
+      const names = new Set();
+      for (let from = 0; from < 50000; from += 1000) {
+        const rows = must(await sb.from('shipments').select('customer').order('id').range(from, from + 999)) || [];
+        for (const r of rows) if (r.customer) names.add(r.customer);
+        if (rows.length < 1000) break;
+      }
+      return [...names].sort((a, b) => a.localeCompare(b));
+    },
+    // view controllers_missing_product_line: rows only for admin/endex, empty for everybody else
+    async listControllersMissingProductLine() {
+      return must(await sb.from('controllers_missing_product_line').select('*').order('ship_date', { ascending: false }).limit(500)) || [];
+    },
+
     async createIssue(p) {
       // Only report content is sent: status / reporter / assignee are set by the database.
       const row = {
@@ -107,4 +158,17 @@ export async function createSupabaseImpl({ config, storage, loc, history }) {
       return { id };
     },
   };
+
+  // issues: customers get the report + its attachments; staff also get issue_internal (internal_ref, assignee_id).
+  async function issueSelect() {
+    return (await staffNow()) ? '*, issue_attachments(*), issue_internal(*)' : '*, issue_attachments(*)';
+  }
+  function fixIssues(rows) {
+    for (const i of rows) {
+      i.issue_attachments = i.issue_attachments || [];
+      if (isStaffCache()) i.issue_internal = one(i.issue_internal);
+    }
+    return rows;
+  }
+  return impl;
 }

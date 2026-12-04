@@ -30,14 +30,14 @@ async function detailPage(ctx, id) {
       facts([
         ['車型', i.target_vehicle], ['控制器序號', i.target_sn], ['錯誤碼', (i.error_codes || []).join('、')],
         ['回報時韌體', i.reported_fw_version], ['症狀分類', i.category], ['使用情境', i.usage_scenario],
-        ['回報人', i.reporter_name], ['回報時間', fmtDateTime(i.created_at_utc)], ['問題編號', i.internal_ref],
+        ['回報人', i.reporter_name], ['回報時間', fmtDateTime(i.created_at_utc)], ['問題編號（內部）', i.issue_internal?.internal_ref],
         ['回報方式', i.entry_path === 'ble' ? '連線帶入' : '自己選'],
       ]),
       (i.issue_attachments || []).length ? h('ul', { class: 'links' }, i.issue_attachments.map((a) => h('li', {}, extLink(a.url, a.name || a.url)))) : null,
     ),
     card('Endex 的回覆', reply.length ? reply.map((t) => h('p', {}, t)) : h('p', { class: 'muted' }, '還沒有回覆。')),
     i.internal_notes ? card('內部筆記（只有 Endex 員工看得到）',
-      i.internal_notes.length ? h('ul', { class: 'list plain' }, i.internal_notes.map((n) => h('li', {}, n.body, h('small', { class: 'muted' }, `　${n.author || ''}`)))) : h('p', { class: 'muted' }, '沒有筆記。')) : null,
+      i.internal_notes.length ? h('ul', { class: 'list plain' }, i.internal_notes.map((n) => h('li', {}, n.body, h('small', { class: 'muted' }, `　${fmtDateTime(n.created_at)}`)))) : h('p', { class: 'muted' }, '沒有筆記。')) : null,
     h('a', { class: 'btn block', href: '#/issues' }, '回到我的回報'),
   );
 }

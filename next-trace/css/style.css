@@ -119,3 +119,14 @@ textarea { resize: vertical; }
 .filled { padding: 12px 14px; border-radius: 10px; background: var(--surface-2); }
 .notfound { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--amber-soft); }
 .actions { margin-top: 16px; }
+
+/* 帳號管理 */
+.member { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.member p { margin: 4px 0; overflow-wrap: anywhere; }
+.member .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.member details { margin-top: 10px; }
+.member summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.check input[type=checkbox], .scope input[type=checkbox] { width: 22px; height: 22px; flex: none; min-height: 0; }
+.scope { display: grid; gap: 2px; margin: 6px 0; }
+[hidden] { display: none !important; }

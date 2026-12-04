@@ -1,6 +1,7 @@
 // #/  查車 : one search box + the person's recent reports.
 import { h, card, note, badge, clear } from './ui.js';
-import { normalizeSerial } from './logic.js';
+import { normalizeSerial, isStaffMember } from './logic.js';
+import { missingCard } from './page-admin.js';
 
 export function issueRow(i) {
   return h('li', {}, h('a', { class: 'row', href: `#/issues/${encodeURIComponent(i.id)}` },
@@ -35,12 +36,14 @@ export async function homePage(ctx) {
   });
 
   const mine = await api.listMyIssues({ onlyMine: true, limit: 5 });
+  const missing = isStaffMember(ctx.member) ? await api.listControllersMissingProductLine() : null;
   return h('div', { class: 'stack' },
     card('查車', h('p', { class: 'muted' }, '輸入貼在控制器上的序號，就能看到這台車的出貨、組成與版本。'), form, result),
     card('我最近的回報',
       mine.length ? h('ul', { class: 'list' }, mine.map(issueRow)) : h('p', { class: 'muted' }, '你還沒有送出過回報。'),
       h('p', {}, h('a', { href: '#/issues' }, '看全部回報')),
     ),
+    missing ? missingCard(missing) : null,
   );
 }
 

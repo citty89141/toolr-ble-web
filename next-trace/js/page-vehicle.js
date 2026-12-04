@@ -1,6 +1,6 @@
 // #/v/<serial>  這台車的履歷頁.
-import { h, card, note, facts, pill, downloadLinks, badge } from './ui.js';
-import { LINE_LABEL } from './logic.js';
+import { h, card, note, facts, pill, downloadLinks, badge, extLink } from './ui.js';
+import { LINE_LABEL, isStaffMember } from './logic.js';
 
 export async function vehiclePage(ctx, route) {
   const sn = route.parts[1] || '';
@@ -8,7 +8,7 @@ export async function vehiclePage(ctx, route) {
   if (!v) {
     return card('找不到這台車', h('p', {}, `查不到序號「${sn}」。`), h('p', {}, h('a', { class: 'btn', href: '#/' }, '回到查車')));
   }
-  const staff = ctx.member && (ctx.member.role === 'admin' || ctx.member.role === 'endex');
+  const staff = isStaffMember(ctx.member);
   return h('div', { class: 'stack' },
     statusCard(v),
     compositionCard(v),
@@ -92,7 +92,8 @@ function issuesCard(v) {
 
 function internalCard(v) {
   return card('內部資料（只有 Endex 員工看得到）',
-    facts([['採購單號', v.poNo], ['內部備註', v.internalNote]]),
-    !v.poNo && !v.internalNote ? h('p', { class: 'muted' }, '沒有內部資料。') : null,
+    facts([['採購單號', v.poNo], ['出貨批次備註', v.internalNote], ['控制器備註', v.controllerNote],
+      ['控制器完整韌體（產線燒錄用）', v.controllerFwUrl ? extLink(v.controllerFwUrl, '開啟連結') : null]]),
+    !v.poNo && !v.internalNote && !v.controllerNote && !v.controllerFwUrl ? h('p', { class: 'muted' }, '沒有內部資料。') : null,
   );
 }

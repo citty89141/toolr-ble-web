@@ -142,6 +142,13 @@ export function decideBeforeSubmit(matches, errorCodes) {
   return { action: 'submit' };
 }
 
+// ---- who is the signed-in person ---------------------------------------------
+export const isActive = (m) => !!m && m.status === 'active';
+/** admin or endex, and approved. */
+export const isStaffMember = (m) => isActive(m) && (m.role === 'admin' || m.role === 'endex');
+/** The 帳號管理 page: active admins only. */
+export const canOpenAdmin = (m) => isActive(m) && m.role === 'admin';
+
 // ---- routing / links ---------------------------------------------------------
 /** '#/v/ABC?x=1' -> { parts: ['v','ABC'], query: URLSearchParams } */
 export function parseRoute(hash) {
@@ -199,7 +206,11 @@ export function buildVehicleView(i) {
     warranty: warrantyInfo(row.ship_date, months, i.today),
     warrantyMonths: months ?? null,
     poNo: isStaff ? row.po_no : null,
-    internalNote: isStaff ? (batch?.shipment?.note || null) : null,
+    // Staff-only values live in side objects (shipment_internal / component_internal) that
+    // only staff queries return; they are ignored here unless the viewer is staff.
+    internalNote: isStaff ? (batch?.shipment?.shipment_internal?.note || null) : null,
+    controllerNote: isStaff ? (ctrl.component_internal?.note || null) : null,
+    controllerFwUrl: isStaff ? (ctrl.component_internal?.fw_prod_download_url || null) : null,
     controller: {
       model: row.model, partNo: row.part_no, hw: row.hw_version,
       fw: ctrl.fw_version ?? row.fw_version, param: ctrl.parameter_version ?? row.parameter_version,

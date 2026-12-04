@@ -1,17 +1,18 @@
 // Entry point: hash router + sign-in states + demo banner.
 import { config } from './config.js';
 import { createApi } from './api.js';
-import { parseRoute } from './logic.js';
+import { parseRoute, canOpenAdmin } from './logic.js';
 import { h, card, note, clear, ROLE_LABEL } from './ui.js';
 import { homePage } from './page-home.js';
 import { vehiclePage } from './page-vehicle.js';
 import { reportPage } from './page-report.js';
 import { issuesPage } from './page-issues.js';
+import { adminPage } from './page-admin.js';
 
 const el = { banner: document.getElementById('banner'), head: document.getElementById('head'), main: document.getElementById('app') };
 let api, renderToken = 0;
 
-const ROUTES = { '': homePage, v: vehiclePage, report: reportPage, issues: issuesPage };
+const ROUTES = { '': homePage, v: vehiclePage, report: reportPage, issues: issuesPage, admin: adminPage };
 
 async function render() {
   const token = ++renderToken;
@@ -68,7 +69,8 @@ function drawHeader(m) {
     m && m.status === 'active' ? h('div', { class: 'who' },
       h('span', {}, `${m.display_name || m.email}　${ROLE_LABEL[m.role] || m.role}`),
       h('button', { class: 'btn small', type: 'button', onclick: () => api.signOut().then(render) }, '登出')) : null),
-    m && m.status === 'active' ? h('nav', {}, h('a', { href: '#/' }, '查車'), h('a', { href: '#/report' }, '回報問題'), h('a', { href: '#/issues' }, '我的回報')) : null);
+    m && m.status === 'active' ? h('nav', {}, h('a', { href: '#/' }, '查車'), h('a', { href: '#/report' }, '回報問題'), h('a', { href: '#/issues' }, '我的回報'),
+      canOpenAdmin(m) ? h('a', { href: '#/admin' }, '帳號管理') : null) : null);
 }
 
 async function boot() {

@@ -2,7 +2,8 @@
 //   demo     -> api-demo.js      (fake data, default while config.js is empty)
 //   supabase -> api-supabase.js  (real database, untested)
 // Functions here are the same in both modes.
-import { isDemoMode, buildVehicleView, issueInBatch, normalizeSerial } from './logic.js';
+import { isDemoMode, buildVehicleView, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin } from './logic.js';
+import { planMemberChange, explainMemberError } from './admin-logic.js';
 import { createDemoImpl } from './api-demo.js';
 
 /** opts: { config, search, storage, loc, history } */
@@ -15,7 +16,7 @@ export async function createApi(opts) {
     impl = await createSupabaseImpl(opts);
   }
 
-  return {
+  const api_ = {
     mode: impl.mode,
     isDemo: demo,
     demo: demo ? impl : null,
@@ -33,6 +34,38 @@ export async function createApi(opts) {
     /** onlyMine: only the signed-in person's own reports (home page). */
     listMyIssues: (args) => impl.listIssues(args),
 
+    // ---- 帳號管理 (admin only; the database enforces it, the page only hides it) ----
+    listMembers: () => impl.listMembers(),
+    listCustomerNames: () => impl.listCustomerNames(),
+    /** Staff to-do: controller rows with an unknown product line (view controllers_missing_product_line). */
+    listControllersMissingProductLine: () => impl.listControllersMissingProductLine(),
+    /**
+     * Apply one change to one member: { role?, status?, customer_scope?, can_write_vehicle? }.
+     * Plans the UPDATE steps (admin-logic.js), runs them in order, resolves to the final row.
+     * Throws Error(message in Chinese) when the rules refuse or the database says no.
+     */
+    async changeMember(id, want) {
+      const me = await impl.getMember();
+      if (!canOpenAdmin(me)) throw new Error('沒有權限：只有管理員可以管理帳號。');
+      const target = (await impl.listMembers()).find((m) => m.id === id);
+      const plan = planMemberChange(target, want, me.id);
+      if (plan.error) throw new Error(plan.error);
+      let row = target;
+      for (let n = 0; n < plan.steps.length; n++) {
+        try {
+          const out = await impl.updateMember(id, plan.steps[n]);
+          if (!out) throw new Error('沒有更新到任何資料（沒有權限，或這個帳號已不存在）。');
+          row = out;
+        } catch (e) {
+          const msg = explainMemberError(e);
+          throw new Error(n > 0 ? `前一步已經完成，但這一步失敗：${msg}（請重新整理確認目前狀態）` : msg);
+        }
+      }
+      return row;
+    },
+    approveMember: (id, { role, customer_scope }) => api_.changeMember(id, { role, status: 'active', ...(role === 'customer' ? { customer_scope } : {}) }),
+    rejectMember: (id) => api_.changeMember(id, { status: 'rejected' }),
+
     /** Everything the history page needs, or null when the serial is not found. */
     async getVehicle(serial) {
       const sn = normalizeSerial(serial);
@@ -40,7 +73,7 @@ export async function createApi(opts) {
       const row = rows[0];
       if (!row) return null;
       const member = await impl.getMember();
-      const isStaff = !!member && member.status === 'active' && (member.role === 'admin' || member.role === 'endex');
+      const isStaff = isStaffMember(member);
       const [batch, models, releases, knownIssues, modelIssues] = await Promise.all([
         impl.getBatch(row.shipment_id),
         impl.listModels(),
@@ -58,4 +91,5 @@ export async function createApi(opts) {
       });
     },
   };
+  return api_;
 }

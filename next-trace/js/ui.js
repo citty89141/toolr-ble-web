@@ -57,9 +57,14 @@ const LINK_LABELS = [
   ['parameter_download_url', '參數檔'],
   ['hardware_download_url', '硬體資料'],
 ];
-/** Download links of a release / known-issue row (same column names in both). */
+/** A link column of a release / known-issue row. The full firmware link is only ever in the
+ *  staff-only side object (version_release_internal); customers' rows do not have it at all. */
+export function linkOf(rel, key) {
+  return key === 'fw_production_download_url' ? rel?.version_release_internal?.fw_production_download_url : rel?.[key];
+}
+/** Download links of a release / known-issue row. */
 export function downloadLinks(rel) {
-  const items = LINK_LABELS.filter(([k]) => isHttps(rel?.[k])).map(([k, label]) => h('li', {}, extLink(rel[k], label)));
+  const items = LINK_LABELS.filter(([k]) => isHttps(linkOf(rel, k))).map(([k, label]) => h('li', {}, extLink(linkOf(rel, k), label)));
   return items.length ? h('ul', { class: 'links' }, items) : h('p', { class: 'muted' }, '目前沒有可下載的檔案連結。');
 }
 
