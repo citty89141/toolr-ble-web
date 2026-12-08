@@ -214,6 +214,10 @@ export function buildVehicleView(i) {
     controller: {
       model: row.model, partNo: row.part_no, hw: row.hw_version,
       fw: ctrl.fw_version ?? row.fw_version, param: ctrl.parameter_version ?? row.parameter_version,
+      // Files recorded with this shipment. Shown to everyone who may see the vehicle: the OTA
+      // (encrypted) firmware and the parameter file. Legacy rows hold '' instead of null.
+      otaUrl: isHttps(ctrl.fw_ota_download_url) ? ctrl.fw_ota_download_url : null,
+      paramUrl: isHttps(ctrl.parameter_download_url) ? ctrl.parameter_download_url : null,
     },
     parts: comps.filter((c) => c.component_type !== 'Controller').map((c) => ({
       label: PART_LABEL[c.component_type] || c.component_type,

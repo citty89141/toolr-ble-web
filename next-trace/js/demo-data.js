@@ -41,7 +41,7 @@ export function createDemoStore() {
   // One batch = one shipment + one component row per part type (each with its own serial range).
   const batch = (sid, o) => {
     const rows = [
-      ['Controller', o.ctrl.model, o.ctrl.range, { hw_version: o.ctrl.hw, fw_version: o.ctrl.fw, parameter_version: o.ctrl.param, sig: o.ctrl.sig ?? null, product_line: o.ctrl.line ?? null }],
+      ['Controller', o.ctrl.model, o.ctrl.range, { hw_version: o.ctrl.hw, fw_version: o.ctrl.fw, parameter_version: o.ctrl.param, sig: o.ctrl.sig ?? null, product_line: o.ctrl.line ?? null, fw_ota_download_url: o.ctrl.ota ?? '', parameter_download_url: o.ctrl.paramUrl ?? '' }],
       ['Battery', o.battery, o.batRange, { voltage: '36 V', capacity: '10.4 Ah' }],
       ['Motor', o.motor, o.motRange, {}],
       ['Sensor', o.sensor, o.senRange, {}],
@@ -51,7 +51,7 @@ export function createDemoStore() {
       id: `c-${sid}-${i}`, shipment_id: sid, component_type: type, part_no: `${type.slice(0, 3).toUpperCase()}-${sid.slice(-1)}0${i}`,
       model, sn_start: range[0], sn_end: range[1], quantity: 40, warranty_months: o.warranty,
       hw_version: null, fw_version: null, parameter_version: null, sig: null, product_line: null,
-      voltage: null, capacity: null, ...extra,
+      voltage: null, capacity: null, fw_ota_download_url: '', parameter_download_url: '', ...extra,
     }));
   };
   const shipments = [
@@ -68,7 +68,7 @@ export function createDemoStore() {
   ];
   const components = [
     ...batch('s1', { warranty: 24, battery: 'BAT-36V10', batRange: ['B2509-0001', 'B2509-0050'], motor: 'MOT-250H', motRange: ['M250901', 'M250950'], sensor: 'SEN-T1', senRange: ['T0910-001', 'T0910-050'], display: 'DSP-LCD3', disRange: ['D0910-001', 'D0910-050'],
-      ctrl: { model: 'CTL-U500', range: ['20250910-001', '20250910-050'], hw: 'ENEBDV01-R3', fw: 'UC1.2.0', param: 'P1.0', sig: 'ENEBDV01', line: 'uart' } }),
+      ctrl: { model: 'CTL-U500', range: ['20250910-001', '20250910-050'], hw: 'ENEBDV01-R3', fw: 'UC1.2.0', param: 'P1.0', sig: 'ENEBDV01', line: 'uart', ota: drive('s1-ctrl-ota'), paramUrl: drive('s1-ctrl-param') } }),
     ...batch('s2', { warranty: 24, battery: 'BAT-36V13', batRange: ['B2606-0001', 'B2606-0040'], motor: 'MOT-350M', motRange: ['M260601', 'M260640'], sensor: 'SEN-T2', senRange: ['T0625-001', 'T0625-040'], display: 'DSP-OLED1', disRange: ['D0625-001', 'D0625-040'],
       ctrl: { model: 'CTL-C500', range: ['260625001', '260625040'], hw: 'ENEBDV02-R2', fw: 'CA2.0.1', param: 'P2.0', sig: 'ENEBDV02', line: 'can' } }),
     ...batch('s3', { warranty: 12, battery: 'BAT-48V20', batRange: ['B2503-0001', 'B2503-0030'], motor: 'MOT-1000H', motRange: ['M250301', 'M250330'], sensor: 'SEN-T1', senRange: ['T0302-001', 'T0302-030'], display: 'DSP-LCD3', disRange: ['D0302-001', 'D0302-030'],

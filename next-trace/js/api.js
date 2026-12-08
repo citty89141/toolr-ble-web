@@ -1,6 +1,8 @@
 // The one data layer used by every page. Two implementations hide behind it:
 //   demo     -> api-demo.js      (fake data, default while config.js is empty)
-//   supabase -> api-supabase.js  (real database, untested)
+//   supabase -> api-supabase.js  (real database; 2026-12-08: sign-in, serial lookup, vehicle page and
+//                                 admin lists seen working as admin. Not yet tried: approving a member,
+//                                 a customer account, sending a report)
 // Functions here are the same in both modes.
 import { isDemoMode, buildVehicleView, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin } from './logic.js';
 import { planMemberChange, explainMemberError } from './admin-logic.js';

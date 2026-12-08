@@ -1,5 +1,6 @@
 // Google sign-in by full-page redirect (implicit id_token flow).
-// UNTESTED against the real Google / Supabase: only the pure parts have unit tests.
+// Verified once against the real Google / Supabase on 2026-12-08 (one sign-in by the owner,
+// device not recorded; the iPhone browser is still to be tried). The pure parts have unit tests.
 // Why redirect and not a popup: popups are blocked in the iPhone browser these users have.
 // Why two nonces: Google must get the SHA-256 hex digest of the nonce, Supabase needs
 // the RAW nonce (it hashes it itself and compares with the token's nonce claim).

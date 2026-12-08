@@ -40,6 +40,7 @@ function compositionCard(v) {
     h('h3', {}, '控制器'),
     facts([['型號', c.model], ['硬體版本', c.hw], ['出廠韌體', c.fw], ['出廠參數版本', c.param],
       ['產品線', v.family.line ? LINE_LABEL[v.family.line] : '尚未確認']]),
+    shippedFiles(c),
     v.parts.length ? h('h3', {}, '其他零件') : null,
     v.parts.length ? h('ul', { class: 'list plain' }, v.parts.map((p) =>
       h('li', { class: 'part' },
@@ -47,6 +48,13 @@ function compositionCard(v) {
         pill('同一批')))) : null,
     note('電池、馬達、感測器、顯示器是這一批出貨的資料，不一定就是裝在這台車上的那一顆。'),
   );
+}
+
+/** OTA firmware / parameter file recorded with this shipment (nothing when there are none). */
+function shippedFiles(c) {
+  const items = [[c.otaUrl, '韌體（OTA 加密檔）'], [c.paramUrl, '參數檔']].filter(([u]) => u);
+  if (!items.length) return null;
+  return [h('h3', {}, '出貨時的檔案'), h('ul', { class: 'links' }, items.map(([u, label]) => h('li', {}, extLink(u, label))))];
 }
 
 function versionCard(v) {
@@ -93,7 +101,7 @@ function issuesCard(v) {
 function internalCard(v) {
   return card('內部資料（只有 Endex 員工看得到）',
     facts([['採購單號', v.poNo], ['出貨批次備註', v.internalNote], ['控制器備註', v.controllerNote],
-      ['控制器完整韌體（產線燒錄用）', v.controllerFwUrl ? extLink(v.controllerFwUrl, '開啟連結') : null]]),
+      ['韌體（完整檔，產線燒錄用，僅 Endex 內部）', v.controllerFwUrl ? extLink(v.controllerFwUrl, '開啟連結') : null]]),
     !v.poNo && !v.internalNote && !v.controllerNote && !v.controllerFwUrl ? h('p', { class: 'muted' }, '沒有內部資料。') : null,
   );
 }
