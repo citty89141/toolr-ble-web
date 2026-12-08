@@ -4,5 +4,5 @@
 export const config = {
   supabaseUrl: 'https://kvfkjuzldkmjeyyadjty.supabase.co',
   supabaseKey: 'sb_publishable_31qC1-hUBK3lSIexshz_-w_B-nWT6yD',     // publishable key (public by design; grants nothing without sign-in)
-  googleClientId: '',  // Google OAuth web client id
+  googleClientId: '662512000441-e19aj48riaalgua1tumodvtq6ea79tad.apps.googleusercontent.com',  // Google OAuth web client id (public)
 };
