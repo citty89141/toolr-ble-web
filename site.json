@@ -10,9 +10,9 @@
         "param": {
             "name": "eBike Tool（電腦版）",
             "path": "param/",
-            "repo": "ebike-tool feat/isample-tau-0125 (citty89141 fork)",
-            "commit": "e1b3364",
-            "version": "v1.5.21"
+            "repo": "ebike-tool feat/fault-history (citty89141 fork)",
+            "commit": "08751e7",
+            "version": "v1.5.23"
         },
         "analyzer": {
             "name": "分析",
