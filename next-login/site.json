@@ -1,24 +1,24 @@
 {
-  "built": "2026-11-27T17:12:51.454Z",
+  "built": "2026-12-10T15:00:00.000Z",
   "tools": {
     "app": {
-      "name": "ToolR App（錄製、參數、燒錄）",
+      "name": "ToolR App（錄製、參數、燒錄；測試：Google 登入）",
       "path": "app/",
-      "repo": "toolsb_gattc_gatts app/（claude/toolr-app-login，測試）",
-      "commit": "03765b5"
+      "repo": "toolsb_gattc_gatts app/",
+      "commit": "7e27580"
     },
     "param": {
       "name": "eBike Tool（電腦版）",
       "path": "param/",
-      "repo": "ebike-tool fix/uart-param-mapping (citty89141 fork)",
-      "commit": "57545d6",
-      "version": "v1.5.19"
+      "repo": "ebike-tool feat/fault-history (citty89141 fork)",
+      "commit": "08751e7",
+      "version": "v1.5.23"
     },
     "analyzer": {
       "name": "分析",
       "path": "analyzer/",
       "repo": "tool_r tools/toolr_analyzer.html（std）",
-      "commit": "84c38e5",
+      "commit": "2f82f53",
       "version": "V1.14"
     },
     "ota": {

@@ -5,15 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#425563">
 <title>ToolR 工具</title>
-  <script type="module" crossorigin src="./assets/index-CsPbpAau.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DaUI4Yqr.css">
+  <script type="module" crossorigin src="./assets/index-DBP3YVZy.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-B4dBmtsl.css">
 </head>
 <body>
 <header>
   <h1><a id="homeLink" class="home" href="../" title="回到主選單" aria-label="回到主選單" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6"/></svg><span>主選單</span></a><span id="viewTitle">儀表板</span></h1>
   <span class="hdr-right">
     <a id="hdrRec" class="hdr-rec" href="#dash" hidden>● REC <b id="hdrRecTime"></b></a>
-    <button id="whoChip" type="button" class="who" data-state="off" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="whoName">未登入</span></button>
     <button id="connChip" type="button" class="conn" data-state="off" aria-haspopup="dialog">未連線</button>
   </span>
 </header>
@@ -86,6 +85,7 @@
         <button id="btnDemo" type="button" class="dash-demo" hidden>示範模式</button>
         <p id="noBle" class="dash-note" hidden>這個瀏覽器不支援 Web Bluetooth，連不到模組。</p>
         <p class="dash-note">iPhone 請用 Bluefy 開啟；Android 和電腦用 Chrome。</p>
+        <div id="authWho" class="auth-who dash-who" hidden></div>
         <!-- 紀錄 does not need a connection: lead there -->
         <div class="dash-links">
           <div class="dash-links-row">
@@ -106,7 +106,6 @@
 
   <!-- ===== 紀錄 ===== -->
   <div id="view-logs" class="view" hidden>
-    <p id="loginLogs" class="notice login-note" hidden><span><b>未登入，不能上傳</b>錄製照常存在手機裡，登入後再上傳到你的資料夾。</span><button type="button" class="primary" data-login>登入</button></p>
     <button id="cloudRow" type="button" class="cloud-row" data-state="off">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9.5 4.25 4.25 0 0 1 17.5 18z"/></svg>
       <span id="cloudRowText">還沒設定雲端上傳</span>
@@ -130,10 +129,10 @@
       <a href="#assist" data-sub="assist">感受</a>
       <a href="#param" data-sub="param">參數</a>
     </div>
-    <p id="loginTune" class="notice login-note" hidden><span><b>未登入，不能寫入車輛</b>可以讀取、查看、試改數值；寫入要先登入，寫入會記在你名下。</span><button type="button" class="primary" data-login>登入</button></p>
 
     <div id="view-assist" class="view">
       <p class="notice busy-note" hidden></p>
+      <p class="notice write-note" hidden></p>
       <div id="aHead" class="tune-head">
         <p class="muted"><span id="aSig"></span><span id="aScope">還沒讀取</span></p>
         <button id="aRead" type="button">讀取車輛設定</button>
@@ -161,6 +160,7 @@
 
     <div id="view-param" class="view" hidden>
       <p class="notice busy-note" hidden></p>
+      <p class="notice write-note" hidden></p>
       <div class="tune-head">
         <input id="pSearch" type="search" aria-label="搜尋參數" placeholder="搜尋名稱或位址" autocomplete="off">
         <button id="pRead" type="button">讀取參數</button>
@@ -206,10 +206,13 @@
     </div>
   </div>
 
+  <!-- ===== 產線快檢 (#qc only; drawn by js/qc-view.js) ===== -->
+  <div id="view-qc" class="view qc" hidden></div>
+
   <!-- ===== 燒錄 ===== -->
   <div id="view-burn" class="view" hidden>
-    <p id="loginBurn" class="notice login-note" hidden><span><b>未登入，不能燒錄</b>雲端韌體清單也要登入才看得到。</span><button type="button" class="primary" data-login>登入</button></p>
     <p class="notice busy-note" hidden></p>
+    <p class="notice write-note" hidden></p>
     <section id="bRun" class="card brun" hidden>
       <h2 id="bRunTitle"></h2>
       <div class="brun-main"><b id="bPct">0</b><span id="bEta"></span></div>
@@ -278,6 +281,7 @@
       <div><dt>模組狀態</dt><dd id="cHealth">—</dd></div>
     </dl>
     <p id="snapLine" class="snapline" aria-live="polite"></p>
+    <div id="authWho2" class="auth-who" hidden></div>
     <p id="gpsState" class="wake" data-state="off">GPS：未啟用（連線後在儀表板啟用）</p>
     <p id="wakeState" class="wake" data-state="off">螢幕常亮：未啟用（連線後啟用）</p>
     <details>
@@ -343,22 +347,6 @@
     <label>已上傳的錄製在手機保留幾天（0 = 不自動刪除，只能手動刪或在「紀錄」按「清理已上傳」）<input id="setKeepDays" type="number" min="0" max="365" step="1" value="0"></label>
     <div class="row sheet-acts">
       <button value="ok" type="submit" class="primary">完成</button>
-    </div>
-  </form>
-</dialog>
-
-<!-- 登入 (auth.js, docs/LOGIN.md): the tester's own code, typed once -->
-<dialog id="loginDlg" class="sheet">
-  <form id="loginForm" method="dialog">
-    <h2>登入</h2>
-    <p class="muted login-lead">輸入 Citty 給你的登入代碼。只要輸入一次，這支手機會記住。登入後錄製上傳到你自己的資料夾，參數寫入也記在你名下。</p>
-    <label>登入代碼<input id="loginCode" class="login-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"></label>
-    <p id="loginMsg" class="health" data-state="" hidden></p>
-    <p id="loginNoUrl" class="health" data-state="bad" hidden>這支手機還沒設定上傳網址。<button id="loginCloud" type="button">雲端設定</button></p>
-    <p class="muted">不登入也可以錄製：錄製存在手機裡，登入後再上傳。不登入不能上傳、不能寫入參數、不能燒錄。</p>
-    <div class="row sheet-acts">
-      <button id="loginSkip" type="button">先不登入，只錄製</button>
-      <button id="loginGo" type="submit" class="primary" value="ok">登入</button>
     </div>
   </form>
 </dialog>
@@ -448,6 +436,15 @@
   </form>
 </dialog>
 
+<!-- 登入 (auth-view.js): covers the whole App until the signed-in member is active -->
+<section id="authGate" class="auth-gate" aria-labelledby="authTitle" hidden>
+  <div class="auth-card">
+    <p class="auth-brand">ToolR 工具</p>
+    <h2 id="authTitle"></h2>
+    <div id="authBody" class="auth-body" aria-live="polite"></div>
+    <div id="authActs" class="auth-acts"></div>
+  </div>
+</section>
 <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>
