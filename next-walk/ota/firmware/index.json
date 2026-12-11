@@ -1,0 +1,35 @@
+[
+  {
+    "file": "ToolB_1.1.11.bin",
+    "version": "1.1.11",
+    "project": "gattc_gatts_coex",
+    "time": "10:57:34",
+    "date": "Dec  7 2026",
+    "idf": "v6.0.3",
+    "built": 1796612254000,
+    "size": 902576,
+    "sha256": "3403403588c12f5b3e115357e255e52900a0dc24298ff1f2182b3c743e820e6e"
+  },
+  {
+    "file": "ToolB_1.1.10.bin",
+    "version": "1.1.10",
+    "project": "gattc_gatts_coex",
+    "time": "16:11:44",
+    "date": "Nov 24 2026",
+    "idf": "v6.0.3",
+    "built": 1795507904000,
+    "size": 902576,
+    "sha256": "185c3b59a97e4db3f784f5c1a9834e39317a0ae5127a79133258ac4707dfdbe0"
+  },
+  {
+    "file": "ToolB_1.1.9.bin",
+    "version": "1.1.9",
+    "project": "gattc_gatts_coex",
+    "time": "18:38:31",
+    "date": "Nov 23 2026",
+    "idf": "v6.0.3",
+    "built": 1795430311000,
+    "size": 901584,
+    "sha256": "2c490be4050210d31934938d438f184fb7b3db8bd58f153f231d2730ee13182d"
+  }
+]
