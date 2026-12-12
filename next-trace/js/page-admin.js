@@ -3,7 +3,9 @@
 import { h, card, note, clear, pill, fmtDateTime } from './ui.js';
 import { ROLE_LABEL } from './ui.js';
 import { canOpenAdmin } from './logic.js';
-import { ROLES, STATUS_TEXT, splitMembers, buildApproval, cleanScope, SELF_MESSAGE } from './admin-logic.js';
+import { ROLES, STATUS_TEXT, splitMembers, buildApproval, cleanScope, usesScope, SELF_MESSAGE } from './admin-logic.js';
+
+const INDIVIDUAL_HINT = '個人使用者：直接向 Endex 買產品的消費者，不屬於任何客戶，只看得到自己上傳的錄製資料。';
 
 export function noPermissionPage() {
   return card('沒有權限', h('p', {}, '這個頁面只有管理員可以使用。'), h('a', { class: 'btn', href: '#/' }, '回首頁'));
@@ -33,7 +35,8 @@ export async function adminPage(ctx) {
       const role = h('select', { 'aria-label': '角色' }, ROLES.map((r) => h('option', { value: r, selected: r === 'customer' }, ROLE_LABEL[r])));
       const picker = scopePicker(customers, []);
       const scopeBox = h('div', {}, h('p', { class: 'muted' }, '客戶可以看到哪些客戶的資料（名稱要和出貨資料一字不差）：'), picker.node);
-      const sync = () => { scopeBox.hidden = role.value !== 'customer'; };
+      const indHint = h('p', { class: 'muted' }, INDIVIDUAL_HINT);
+      const sync = () => { scopeBox.hidden = !usesScope(role.value); indHint.hidden = role.value !== 'individual'; };
       role.addEventListener('change', sync); sync();
       const approve = h('button', { class: 'btn primary small', type: 'button', onclick: (e) => run(e.currentTarget, async () => {
         const want = buildApproval({ role: role.value, picked: picker.picked(), extra: picker.extra() });
@@ -47,7 +50,7 @@ export async function adminPage(ctx) {
       return h('li', { class: 'member' },
         h('p', {}, h('strong', {}, m.email)),
         h('p', { class: 'muted' }, [m.display_name, `第一次登入：${fmtDateTime(m.created_at) || '不明'}`].filter(Boolean).join('　')),
-        h('label', { class: 'field' }, h('span', {}, '核准為'), role), scopeBox,
+        h('label', { class: 'field' }, h('span', {}, '核准為'), role), scopeBox, indHint,
         h('div', { class: 'actions' }, approve, reject));
     }
 
@@ -57,7 +60,8 @@ export async function adminPage(ctx) {
         rows.length ? h('ul', { class: 'list plain' }, rows) : h('p', { class: 'muted' }, '沒有其他帳號。'));
     }
     function memberRow(m, isSelf) {
-      const scopeText = m.role === 'customer' ? (cleanScope(m.customer_scope).join('、') || '（沒有指定客戶）') : '全部客戶';
+      const scopeText = m.role === 'customer' ? (cleanScope(m.customer_scope).join('、') || '（沒有指定客戶）')
+        : m.role === 'individual' ? '只有自己的錄製資料' : '全部客戶';
       const flag = h('input', { type: 'checkbox', checked: !!m.can_write_vehicle, disabled: isSelf, onchange: (e) => {
         const on = e.currentTarget.checked;   // read now: currentTarget is gone after the first await
         return run(e.currentTarget, async () => {
@@ -77,7 +81,8 @@ export async function adminPage(ctx) {
       const role = h('select', { 'aria-label': '角色' }, ROLES.map((r) => h('option', { value: r, selected: r === m.role }, ROLE_LABEL[r])));
       const picker = scopePicker(customers, cleanScope(m.customer_scope));
       const scopeBox = h('div', {}, picker.node);
-      const sync = () => { scopeBox.hidden = role.value !== 'customer'; };
+      const indHint = h('p', { class: 'muted' }, INDIVIDUAL_HINT);
+      const sync = () => { scopeBox.hidden = !usesScope(role.value); indHint.hidden = role.value !== 'individual'; };
       role.addEventListener('change', sync); sync();
       const save = h('button', { class: 'btn small', type: 'button', onclick: (e) => run(e.currentTarget, async () => {
         await api.changeMember(m.id, { role: role.value, customer_scope: cleanScope([...picker.picked(), ...picker.extra().split(/[,，、\n]/)]) });
@@ -91,7 +96,7 @@ export async function adminPage(ctx) {
         h('label', { class: 'check' }, flag, ' 可寫入車輛（參數、燒錄）'),
         h('div', { class: 'actions' }, toggleStatus),
         isSelf ? null : h('details', {}, h('summary', {}, '改角色／客戶範圍'),
-          h('label', { class: 'field' }, h('span', {}, '角色'), role), scopeBox, h('div', { class: 'actions' }, save)));
+          h('label', { class: 'field' }, h('span', {}, '角色'), role), scopeBox, indHint, h('div', { class: 'actions' }, save)));
     }
   }
 

@@ -65,7 +65,7 @@ export async function createApi(opts) {
       }
       return row;
     },
-    approveMember: (id, { role, customer_scope }) => api_.changeMember(id, { role, status: 'active', ...(role === 'customer' ? { customer_scope } : {}) }),
+    approveMember: (id, { role, customer_scope }) => api_.changeMember(id, { role, status: 'active', ...(role === 'customer' ? { customer_scope } : role === 'individual' ? { customer_scope: [] } : {}) }),
     rejectMember: (id) => api_.changeMember(id, { status: 'rejected' }),
 
     /** Everything the history page needs, or null when the serial is not found. */

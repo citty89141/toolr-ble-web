@@ -219,7 +219,7 @@ export function createDemoBackend(getRole) {
       if (!actor || actor.status !== 'active' || actor.role !== 'admin' || !target) return null;
       const allowed = ['display_name', 'role', 'status', 'customer_scope', 'can_write_vehicle'];
       for (const k of Object.keys(patch)) if (!allowed.includes(k)) throw new Error(`permission denied for column ${k}`);
-      if (patch.role !== undefined && !['admin', 'endex', 'customer'].includes(patch.role)) throw new Error('members_role_check');
+      if (patch.role !== undefined && !['admin', 'endex', 'customer', 'individual'].includes(patch.role)) throw new Error('members_role_check');
       if (patch.status !== undefined && !['pending', 'active', 'rejected', 'disabled'].includes(patch.status)) throw new Error('members_status_check');
       const next = { ...target, ...clone(patch) };
       const guarded = ['role', 'status', 'customer_scope', 'can_write_vehicle'];
@@ -231,6 +231,7 @@ export function createDemoBackend(getRole) {
       // trigger: role changed and the flag was not changed in the same UPDATE -> role default
       if (next.role !== target.role && next.can_write_vehicle === target.can_write_vehicle) next.can_write_vehicle = next.role === 'admin' || next.role === 'endex';
       if (next.status === 'active' && target.status !== 'active') { next.approved_at = new Date().toISOString(); next.approved_by = actor.id; }
+      if (next.role === 'individual' && (next.customer_scope || []).length) throw new Error('new row for relation "members" violates check constraint "members_individual_no_scope"');
       Object.assign(target, next);
       return clone(target);
     },

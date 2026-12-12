@@ -68,4 +68,4 @@ export function downloadLinks(rel) {
   return items.length ? h('ul', { class: 'links' }, items) : h('p', { class: 'muted' }, '目前沒有可下載的檔案連結。');
 }
 
-export const ROLE_LABEL = { admin: '管理員', endex: 'Endex 員工', customer: '客戶' };
+export const ROLE_LABEL = { admin: '管理員', endex: 'Endex 員工', customer: '客戶', individual: '個人使用者' };

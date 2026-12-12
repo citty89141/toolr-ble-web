@@ -3,8 +3,13 @@
 // 000600 (policies): only an active admin updates members; nobody changes their own
 // role / status / customer_scope / can_write_vehicle; a role change resets
 // can_write_vehicle to the role default unless the same UPDATE also changes the flag.
+// 20261210000100: role 'individual' (個人使用者, a consumer with no customer) must have an EMPTY
+// customer_scope (constraint members_individual_no_scope), so the planner always clears it.
 
-export const ROLES = ['admin', 'endex', 'customer'];
+export const ROLES = ['admin', 'endex', 'customer', 'individual'];
+
+/** Only a customer has (and needs) a customer scope; an individual must have none. */
+export const usesScope = (role) => role === 'customer';
 export const STATUSES = ['pending', 'active', 'rejected', 'disabled'];
 export const STATUS_TEXT = { pending: '等待核准', active: '使用中', rejected: '已拒絕', disabled: '已停用' };
 
@@ -53,7 +58,8 @@ export function planMemberChange(target, want, actorId) {
       return { error: `帳號目前是「${STATUS_TEXT[target.status] || target.status}」，不能直接改成「${STATUS_TEXT[want.status]}」。` };
     }
   }
-  const scope = cleanScope(want.customer_scope ?? target.customer_scope);
+  // an individual never keeps a scope (the database refuses one), whatever the form still holds
+  const scope = role === 'individual' ? [] : cleanScope(want.customer_scope ?? target.customer_scope);
   const first = {};
   if (role !== target.role) first.role = role;
   if (status !== target.status) first.status = status;
@@ -76,6 +82,7 @@ export function buildApproval({ role, picked = [], extra = '' }) {
   const names = cleanScope([...picked, ...String(extra || '').split(/[,，、\n]/)]);
   const want = { role, status: 'active' };
   if (role === 'customer') want.customer_scope = names;
+  if (role === 'individual') want.customer_scope = [];
   return want;
 }
 
@@ -85,6 +92,7 @@ export function explainMemberError(err) {
   const code = err?.code;
   if (/cannot change your own/i.test(msg)) return SELF_MESSAGE;
   if (/only an admin/i.test(msg)) return '只有管理員可以改這些欄位。';
+  if (/members_individual_no_scope/i.test(msg)) return '個人使用者不能指定客戶（客戶範圍必須是空的）。';
   if (code === '42501' || /row-level security|permission denied/i.test(msg)) return '沒有權限做這個修改（資料庫拒絕）。';
   return msg || '修改失敗。';
 }
