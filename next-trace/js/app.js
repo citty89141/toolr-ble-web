@@ -1,7 +1,7 @@
 // Entry point: hash router + sign-in states + demo banner.
 import { config } from './config.js';
 import { createApi } from './api.js';
-import { parseRoute, canOpenAdmin } from './logic.js';
+import { parseRoute, canOpenAdmin, canUseTrace } from './logic.js';
 import { h, card, note, clear, ROLE_LABEL } from './ui.js';
 import { homePage } from './page-home.js';
 import { vehiclePage } from './page-vehicle.js';
@@ -48,6 +48,12 @@ function gate(m) {
       h('p', {}, m.status === 'rejected' ? '你的申請沒有通過。' : '這個帳號已經停用。'),
       h('p', {}, '如果你覺得不對，請聯絡 Endex。', h('br'), '目前登入的信箱：', h('strong', {}, m.email)), out);
   }
+  // Not for this account (個人使用者, or a role this site does not know): nothing of the site is shown or named
+  if (!canUseTrace(m)) {
+    return card('這個帳號不能使用這個頁面',
+      h('p', {}, '目前登入的信箱：', h('strong', {}, m.email)),
+      h('p', { class: 'muted' }, '如果信箱不對，請登出後用正確的 Google 帳號重新登入。'), out);
+  }
   return null;
 }
 
@@ -64,13 +70,18 @@ function drawBanner() {
 }
 
 function drawHeader(m) {
-  clear(el.head).append(h('div', { class: 'bar' },
-    h('a', { class: 'brand', href: '#/' }, h('small', {}, 'ENDEX'), '車輛履歷'),
-    m && m.status === 'active' ? h('div', { class: 'who' },
+  // An account this site is not for sees no site name and no menu (gate() shows the only card)
+  const blocked = !!m && m.status === 'active' && !canUseTrace(m);
+  document.title = blocked ? 'ENDEX' : '車輛履歷 | ENDEX';
+  const bar = h('div', { class: 'bar' },
+    h('a', { class: 'brand', href: '#/' }, h('small', {}, 'ENDEX'), blocked ? null : '車輛履歷'),
+    canUseTrace(m) ? h('div', { class: 'who' },
       h('span', {}, `${m.display_name || m.email}　${ROLE_LABEL[m.role] || m.role}`),
-      h('button', { class: 'btn small', type: 'button', onclick: () => api.signOut().then(render) }, '登出')) : null),
-    m && m.status === 'active' ? h('nav', {}, h('a', { href: '#/' }, '查車'), h('a', { href: '#/report' }, '回報問題'), h('a', { href: '#/issues' }, '我的回報'),
-      canOpenAdmin(m) ? h('a', { href: '#/admin' }, '帳號管理') : null) : null);
+      h('button', { class: 'btn small', type: 'button', onclick: () => api.signOut().then(render) }, '登出')) : null);
+  const nav = canUseTrace(m) ? h('nav', {}, h('a', { href: '#/' }, '查車'), h('a', { href: '#/report' }, '回報問題'), h('a', { href: '#/issues' }, '我的回報'),
+    canOpenAdmin(m) ? h('a', { href: '#/admin' }, '帳號管理') : null) : null;
+  // (Element.append(null) writes the text "null": only real nodes go in)
+  clear(el.head).append(...[bar, nav].filter(Boolean));
 }
 
 async function boot() {

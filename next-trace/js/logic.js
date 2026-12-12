@@ -148,6 +148,13 @@ export const isActive = (m) => !!m && m.status === 'active';
 export const isStaffMember = (m) => isActive(m) && (m.role === 'admin' || m.role === 'endex');
 /** The 帳號管理 page: active admins only. */
 export const canOpenAdmin = (m) => isActive(m) && m.role === 'admin';
+/**
+ * Who this site is for: staff and customer companies. An 個人使用者 (role 'individual'), and any role this
+ * site does not know, gets nothing here: no search, no report form, not even the site's name (2026-12-12:
+ * consumers are not to learn that this system exists; their issue reports go through the ToolR App).
+ */
+export const TRACE_ROLES = ['admin', 'endex', 'customer'];
+export const canUseTrace = (m) => isActive(m) && TRACE_ROLES.includes(m.role);
 
 // ---- routing / links ---------------------------------------------------------
 /** '#/v/ABC?x=1' -> { parts: ['v','ABC'], query: URLSearchParams } */

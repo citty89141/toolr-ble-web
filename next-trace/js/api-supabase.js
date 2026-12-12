@@ -23,9 +23,15 @@ const one = (x) => (Array.isArray(x) ? x[0] || null : x ?? null);
 export async function createSupabaseImpl({ config, storage, loc, history, createClient: injected }) {
   const createClient = injected || (await import(SUPABASE_ESM)).createClient;
   const sb = createClient(config.supabaseUrl, config.supabaseKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'implicit' },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'implicit',
+      ...(config.authStorageKey ? { storageKey: config.authStorageKey } : {}) },
   });
   let authError = null;
+  // The session is shared with the ToolR App (config.authStorageKey). When the person changes here, the App's own
+  // copy of the members row is about someone else: drop it, so the App asks the server instead of showing it.
+  const forgetAppMember = () => {
+    try { if (config.appMemberKey) globalThis.localStorage?.removeItem(config.appMemberKey); } catch { /* no storage */ }
+  };
 
   // Returning from Google: the id_token is in the URL fragment. Remove it from the
   // address bar immediately, check `state`, then exchange it with Supabase.
@@ -34,6 +40,7 @@ export async function createSupabaseImpl({ config, storage, loc, history, create
     history.replaceState(null, '', loc.pathname + loc.search + (ret.back || '#/'));
     if (ret.error) authError = ret.error;
     else {
+      forgetAppMember();
       const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: ret.idToken, nonce: ret.rawNonce });
       if (error) authError = error.message;
     }
@@ -50,7 +57,7 @@ export async function createSupabaseImpl({ config, storage, loc, history, create
     authError,
 
     async signIn() { await beginSignIn({ clientId: config.googleClientId, storage, loc }); },
-    async signOut() { memberCache = undefined; await sb.auth.signOut(); },
+    async signOut() { memberCache = undefined; forgetAppMember(); await sb.auth.signOut(); },
 
     // rpc current_member -> setof members (0 or 1 row)
     async getMember() {

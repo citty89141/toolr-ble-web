@@ -1,11 +1,11 @@
 {
-  "built": "2026-12-11T01:45:36.000Z",
+  "built": "2026-12-12T03:55:35.000Z",
   "tools": {
     "app": {
       "name": "ToolR App（錄製、參數、燒錄；測試：Google 登入）",
       "path": "app/",
       "repo": "toolsb_gattc_gatts app/",
-      "commit": "06cd4cf"
+      "commit": "80d90a2"
     },
     "param": {
       "name": "eBike Tool（電腦版）",
@@ -32,6 +32,13 @@
         "1.1.9",
         "1.1.7"
       ]
+    },
+    "trace": {
+      "name": "車輛履歷",
+      "path": "../next-trace/",
+      "repo": "ebike_controller_analyzer web/",
+      "commit": "408cbe8（另外部署）"
     }
-  }
+  },
+  "auth": true
 }

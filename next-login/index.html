@@ -71,6 +71,14 @@ header p { margin: 2px 0 0; color: var(--ink-soft); font-size: 13px; }
   margin: 0; padding: 12px 14px; border-radius: 10px; font-size: 13.5px;
   background: color-mix(in srgb, var(--amber-soft) 60%, var(--surface)); border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
 }
+.who { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line, rgba(28,37,45,.14)); font-size: 14px; }
+.who span { font-size: 12.5px; color: var(--ink-soft); }
+.who button { margin-left: auto; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line, rgba(28,37,45,.24)); background: transparent; color: inherit; font: inherit; font-size: 13.5px; cursor: pointer; }
+.signin { padding: 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line, rgba(28,37,45,.14)); }
+.signin h2 { margin: 0; font-size: 18px; }
+.signin p { margin: 6px 0 12px; font-size: 13.5px; color: var(--ink-soft); }
+.signin .go { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+[hidden] { display: none !important; }
 footer { margin-top: 8px; color: var(--ink-faint); font-size: 12px; overflow-wrap: anywhere; }
 footer ul { margin: 4px 0 0; padding-left: 18px; }
 </style>
@@ -82,10 +90,17 @@ footer ul { margin: 4px 0 0; padding-left: 18px; }
     <h1>ToolR 工具</h1>
     <p>儀表板、紀錄、設定、燒錄共用一條 ToolB 藍牙連線</p>
   </header>
+  <!-- 登入後的主頁 (site.json "auth": true; web/home-roles.js decides the cards) -->
+  <div id="who" class="who" hidden><b id="whoName"></b><span id="whoRole"></span><button id="whoOut" type="button">登出</button></div>
+  <div id="signin" class="signin" hidden>
+    <h2>請先登入</h2>
+    <p>要用 Endex 核准過的 Google 帳號登入，才能使用這些工具。登入後按左上角的「主選單」回到這一頁。</p>
+    <a class="go" href="app/">用 Google 帳號登入</a>
+  </div>
   <p id="noBle" class="notice" hidden>這個瀏覽器不支援 Web Bluetooth，連不到模組。Android 請用 Chrome，iPhone 請用 Bluefy，電腦請用 Chrome 或 Edge。分析頁不需要藍牙。</p>
 
-  <h2 class="group">ToolR App</h2>
-  <a class="tool" href="app/#dash">
+  <h2 class="group" data-group="app">ToolR App</h2>
+  <a class="tool" data-card="dash" href="app/#dash">
     <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 0 1 16 0"/><path d="M12 18l4-6"/></svg></span>
     <div>
       <h2>儀表板 <span class="ver" data-ver="app"></span></h2>
@@ -93,7 +108,7 @@ footer ul { margin: 4px 0 0; padding-left: 18px; }
     </div>
   </a>
 
-  <a class="tool" href="app/#logs">
+  <a class="tool" data-card="logs" href="app/#logs">
     <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span>
     <div>
       <h2>紀錄</h2>
@@ -101,7 +116,7 @@ footer ul { margin: 4px 0 0; padding-left: 18px; }
     </div>
   </a>
 
-  <a class="tool" href="app/#tune">
+  <a class="tool" data-card="tune" href="app/#tune">
     <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
     <div>
       <h2>設定</h2>
@@ -109,7 +124,7 @@ footer ul { margin: 4px 0 0; padding-left: 18px; }
     </div>
   </a>
 
-  <a class="tool" href="app/#burn">
+  <a class="tool" data-card="burn" href="app/#burn">
     <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span>
     <div>
       <h2>燒錄</h2>
@@ -117,7 +132,7 @@ footer ul { margin: 4px 0 0; padding-left: 18px; }
     </div>
   </a>
 
-  <a class="tool" href="app/#qc">
+  <a class="tool" data-card="qc" href="app/#qc">
     <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M9 4a2 2 0 0 0-2 2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-1a2 2 0 0 0-2-2"/><path d="M8.5 13.5l2.5 2.5 4.5-5"/></svg></span>
     <div>
       <h2>產線快檢</h2>
@@ -126,8 +141,16 @@ footer ul { margin: 4px 0 0; padding-left: 18px; }
     </div>
   </a>
 
-  <h2 class="group">其他工具</h2>
-  <a class="tool" href="analyzer/">
+  <a class="tool" data-card="fw" href="app/#fw" hidden>
+    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>
+    <div>
+      <h2>更新</h2>
+      <p>適合你這台車的正式版控制器韌體。之後提供。</p>
+    </div>
+  </a>
+
+  <h2 class="group" data-group="other">其他工具</h2>
+  <a class="tool" data-card="analyzer" href="analyzer/">
     <span class="ico soft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 4 4-7 5 9"/></svg></span>
     <div>
       <h2>分析 <span class="ver" data-ver="analyzer"></span></h2>
@@ -136,7 +159,7 @@ footer ul { margin: 4px 0 0; padding-left: 18px; }
     </div>
   </a>
 
-  <a class="tool" href="ota/">
+  <a class="tool" data-card="ota" href="ota/">
     <span class="ico soft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>
     <div>
       <h2>ToolB 韌體更新 <span class="ver" data-ver="ota"></span></h2>
@@ -145,7 +168,7 @@ footer ul { margin: 4px 0 0; padding-left: 18px; }
     </div>
   </a>
 
-  <a class="tool" href="param/">
+  <a class="tool" data-card="param" href="param/">
     <span class="ico soft"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
     <div>
       <h2>eBike Tool（電腦版） <span class="ver" data-ver="param"></span></h2>
@@ -154,14 +177,76 @@ footer ul { margin: 4px 0 0; padding-left: 18px; }
     </div>
   </a>
 
+  <!-- 車輛履歷 (ebike_controller_analyzer web/): staff and customers only, and only where site.json names it (tools.trace) -->
+  <h2 class="group" data-group="trace" hidden>車輛履歷</h2>
+  <a class="tool" data-card="trace-find" data-trace="#/" href="#" hidden>
+    <span class="ico soft"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span>
+    <div>
+      <h2>查車</h2>
+      <p>輸入貼在控制器上的序號，看這台車的出貨、組成與版本。</p>
+    </div>
+  </a>
+
+  <a class="tool" data-card="trace-report" data-trace="#/issues" href="#" hidden>
+    <span class="ico soft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3M12 13.5h.01"/></svg></span>
+    <div>
+      <h2>問題回報</h2>
+      <p>回報車輛的問題，看回報的處理狀態。</p>
+    </div>
+  </a>
+
+  <a class="tool" data-card="trace-admin" data-trace="#/admin" href="#" hidden>
+    <span class="ico soft"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><path d="M16 5.5a3 3 0 0 1 0 5.5M18 19a6 6 0 0 0-2.5-4.8"/></svg></span>
+    <div>
+      <h2>帳號管理</h2>
+      <p>核准新註冊的人，設定角色、可看的客戶、能不能寫入車輛。</p>
+    </div>
+  </a>
+
   <footer id="build"></footer>
 </main>
+<script src="_site/home-roles.js"></script>
 <script>
 if (!navigator.bluetooth) document.getElementById("noBle").hidden = false;
+
+// 登入後的主頁: only where the site's App requires sign-in (site.json "auth"). Without it this page is as before:
+// every ToolR card, nobody asked who they are, no 車輛履歷.
+function applyRoles(site) {
+  const $ = (id) => document.getElementById(id);
+  const cards = [...document.querySelectorAll("[data-card]")];
+  const groups = [...document.querySelectorAll("[data-group]")];
+  const m = homeRoles.readMember(localStorage, Date.now());
+  const show = m ? homeRoles.homeFor(m) : null;
+  const trace = site.tools && site.tools.trace && site.tools.trace.path;
+  for (const a of cards) {
+    const on = !!show && show.cards.includes(a.dataset.card) && (!a.dataset.trace || !!trace);
+    a.hidden = !on;
+    if (on && a.dataset.trace) a.href = trace + a.dataset.trace;
+  }
+  // a group title shows while one of its cards (those up to the next title) does
+  for (const g of groups) {
+    let on = false;
+    for (let e = g.nextElementSibling; e && !e.matches("[data-group], footer"); e = e.nextElementSibling) on = on || (e.matches("[data-card]") && !e.hidden);
+    g.hidden = !on;
+  }
+  $("signin").hidden = !!m;
+  $("noBle").hidden = !m || !!navigator.bluetooth;
+  $("who").hidden = !m;
+  if (!m) return;
+  $("whoName").textContent = m.name || "（沒有名稱）";
+  $("whoRole").textContent = show.roleLabel;
+  if (show.set === "individual") {
+    document.querySelector("header h1").textContent = "Endex";
+    document.querySelector("header p").textContent = "儀表板、紀錄、感受、更新";
+    $("build").hidden = true;   // where each tool came from: for the team
+  }
+}
+document.getElementById("whoOut").addEventListener("click", () => { homeRoles.signOutHere(localStorage); location.reload(); });
 
 // site.json is written by web/build_site.mjs: where each tool came from
 fetch("site.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((site) => {
   if (!site) return;
+  if (site.auth) applyRoles(site);
   const items = [];
   for (const [key, t] of Object.entries(site.tools)) {
     const ver = document.querySelector(`[data-ver="${key}"]`);
