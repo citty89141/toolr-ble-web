@@ -117,6 +117,31 @@ export const STATUS_LABEL = {
   new: '新回報', in_progress: '處理中', waiting_customer: '等客戶回覆', resolved: '已解決',
 };
 export const statusLabel = (s) => STATUS_LABEL[s] || s || '';
+export const ISSUE_STATUSES = Object.keys(STATUS_LABEL);
+/** A report sent from the ToolR App by an 個人使用者 (no customer; only staff and the reporter can read it). */
+export const isIndividualIssue = (i) => !!i && i.reporter_role === 'individual';
+
+/** The columns staff fill in to answer a report. Whoever can read the report reads these too. */
+export const ISSUE_REPLY_FIELDS = ['engineer_judgment', 'handling_method', 'fixed_in_version'];
+/**
+ * What to UPDATE on an issue so it becomes what the staff form holds.
+ * want: { status?, engineer_judgment?, handling_method?, fixed_in_version? } ; current: the issue row.
+ * -> { patch } with only the columns that really change (text is trimmed, blank becomes null), or { error }.
+ * Nothing else can ever be in the patch: the reporter, the customer and the report text are not editable here.
+ */
+export function issueReplyPatch(want = {}, current = {}) {
+  const patch = {};
+  if (want.status !== undefined && want.status !== current.status) {
+    if (!ISSUE_STATUSES.includes(want.status)) return { error: '狀態不正確。' };
+    patch.status = want.status;
+  }
+  for (const k of ISSUE_REPLY_FIELDS) {
+    if (want[k] === undefined) continue;
+    const v = String(want[k] ?? '').trim() || null;
+    if (v !== (String(current[k] ?? '').trim() || null)) patch[k] = v;
+  }
+  return { patch };
+}
 
 /** Does an issue belong to the same batch as this controller row? */
 export function issueInBatch(issue, row) {

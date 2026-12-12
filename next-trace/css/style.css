@@ -102,6 +102,7 @@ textarea { resize: vertical; }
 }
 .row-main { display: grid; min-width: 0; }
 .row-main small { color: var(--ink-faint); }
+.row-tags { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .part { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .links { list-style: none; padding: 0; display: grid; gap: 8px; }
 .links a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; font-weight: 600; }

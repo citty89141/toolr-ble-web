@@ -127,6 +127,14 @@ export async function createSupabaseImpl({ config, storage, loc, history, create
       }
       return issue;
     },
+    // Staff only (policy issues_staff_update). Resolves to the row id, or null when no row was changed.
+    async updateIssue(id, patch) {
+      return must(await sb.from('issues').update(patch).eq('id', id).select('id').maybeSingle());
+    },
+    // author_id is filled by the database (default auth.uid()); the policy requires it to be the caller.
+    async addIssueNote(id, body) {
+      must(await sb.from('issue_internal_notes').insert({ issue_id: id, body }));
+    },
     // ---- 帳號管理: members table (admin reads all; policies + guard trigger decide the rest) ----
     async listMembers() {
       return must(await sb.from('members').select('*').order('created_at')) || [];

@@ -126,6 +126,7 @@ export function createDemoStore() {
     { id: 'i3', reporter_id: 'm-a2', reporter_name: '陳大文（A 車業）', reporter_role: 'customer', customer: 'A 車業', created_at_utc: '2026-11-28T02:00:00Z', status: 'waiting_customer', target_sn: null, target_vehicle: 'AX-500 城市車', target_ship_date: null, usage_scenario: '客戶退回的車', issue_phenomenon: '偶爾沒反應', category: '無法啟動／沒電', entry_path: 'manual', product_line: 'uart', error_codes: [], reported_fw_version: null, engineer_judgment: null, handling_method: '請提供出貨日期或序號，才能確認是哪一批。', judgment_remarks: null, known_issue_id: null, fixed_in_version: null, issue_attachments: [] },
     { id: 'i4', reporter_id: 'm-b', reporter_name: '林小華（B 電動）', reporter_role: 'customer', customer: 'B 電動', created_at_utc: '2026-12-01T05:00:00Z', status: 'new', target_sn: '20250302-005', target_vehicle: 'BX-1000 貨運', target_ship_date: '2025-03-02', usage_scenario: '載貨', issue_phenomenon: '重載會斷電', category: '突然斷電', entry_path: 'manual', product_line: 'uart', error_codes: ['E12'], reported_fw_version: 'UC1.0.4', engineer_judgment: null, handling_method: null, judgment_remarks: null, known_issue_id: null, fixed_in_version: null, issue_attachments: [] },
     { id: 'i5', reporter_id: 'm-c', reporter_name: '周老闆（C 自行車）', reporter_role: 'customer', customer: 'C 自行車', created_at_utc: '2026-12-02T05:00:00Z', status: 'new', target_sn: '260112003', target_vehicle: 'CX-9 通勤', target_ship_date: '2026-01-12', usage_scenario: '', issue_phenomenon: '顯示器黑屏', category: '儀表顯示異常', entry_path: 'manual', product_line: null, error_codes: [], reported_fw_version: null, engineer_judgment: null, handling_method: null, judgment_remarks: null, known_issue_id: null, fixed_in_version: null, issue_attachments: [] },
+    { id: 'i6', reporter_id: 'm-rider', reporter_name: 'rider@gmail.example', reporter_role: 'individual', customer: null, created_at_utc: '2026-12-10T05:00:00Z', status: 'new', target_sn: null, target_vehicle: 'ENEBDV01', target_ship_date: null, usage_scenario: '昨天下班路上', issue_phenomenon: '騎到一半助力忽然不見，重開又好了', category: null, entry_path: 'ble', product_line: 'uart', error_codes: ['E21'], reported_fw_version: 'UC1.2.0', engineer_judgment: null, handling_method: null, judgment_remarks: null, known_issue_id: null, fixed_in_version: null, issue_attachments: [] },
   ];
   const issue_internal = [
     { issue_id: 'i1', internal_ref: 'UART-008', assignee_id: 'm-staff' },
@@ -372,6 +373,24 @@ export function createDemoBackend(getRole) {
       const out = clone(issueShape(i));
       out.internal_notes = isStaff(me()) ? clone(store.issue_internal_notes.filter((n) => n.issue_id === id)) : null;
       return out;
+    },
+    // update issues set ... where id = :id ; staff only, and only the columns the grant allows
+    async updateIssue(id, patch) {
+      await tick();
+      const row = store.issues.find((x) => x.id === id);
+      if (!isStaff(me()) || !row) return null;
+      const allowed = ['status', 'engineer_judgment', 'handling_method', 'judgment_remarks', 'fixed_in_version', 'known_issue_id'];
+      for (const k of Object.keys(patch)) if (!allowed.includes(k)) throw new Error(`permission denied for column ${k}`);
+      if (patch.status !== undefined && !['new', 'in_progress', 'waiting_customer', 'resolved'].includes(patch.status)) throw new Error('issues_status_check');
+      Object.assign(row, clone(patch));
+      return { id };
+    },
+    async addIssueNote(id, body) {
+      await tick();
+      const m = me();
+      if (!isStaff(m) || !store.issues.some((x) => x.id === id)) throw new Error('new row violates row-level security policy for table "issue_internal_notes"');
+      if (!String(body).trim()) throw new Error('issue_internal_notes_body_not_blank');
+      store.issue_internal_notes.push({ id: `n${++store.seq}`, issue_id: id, body, author_id: m.id, created_at: new Date().toISOString() });
     },
     async createIssue(p) {
       await tick();

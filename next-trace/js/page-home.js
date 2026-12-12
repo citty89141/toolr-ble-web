@@ -1,14 +1,15 @@
 // #/  查車 : one search box + the person's recent reports.
-import { h, card, note, badge, clear } from './ui.js';
-import { normalizeSerial, isStaffMember } from './logic.js';
+import { h, card, note, badge, pill, clear } from './ui.js';
+import { normalizeSerial, isStaffMember, isIndividualIssue } from './logic.js';
 import { missingCard } from './page-admin.js';
 
-export function issueRow(i) {
+/** who: also show who sent it (the lists of other people's reports). */
+export function issueRow(i, { who = false } = {}) {
   return h('li', {}, h('a', { class: 'row', href: `#/issues/${encodeURIComponent(i.id)}` },
     h('span', { class: 'row-main' },
       h('strong', {}, i.issue_phenomenon || i.category || '（未填寫）'),
-      h('small', {}, [i.target_vehicle, i.target_sn].filter(Boolean).join('　'))),
-    badge(i.status)));
+      h('small', {}, [who && i.reporter_name, i.target_vehicle, i.target_sn].filter(Boolean).join('　'))),
+    h('span', { class: 'row-tags' }, isIndividualIssue(i) ? pill('個人使用者') : null, badge(i.status))));
 }
 
 export async function homePage(ctx) {

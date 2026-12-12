@@ -4,7 +4,7 @@
 //                                 admin lists seen working as admin. Not yet tried: approving a member,
 //                                 a customer account, sending a report)
 // Functions here are the same in both modes.
-import { isDemoMode, buildVehicleView, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin } from './logic.js';
+import { isDemoMode, buildVehicleView, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin, issueReplyPatch } from './logic.js';
 import { planMemberChange, explainMemberError } from './admin-logic.js';
 import { createDemoImpl } from './api-demo.js';
 
@@ -35,6 +35,28 @@ export async function createApi(opts) {
     createIssue: (payload) => impl.createIssue(payload),
     /** onlyMine: only the signed-in person's own reports (home page). */
     listMyIssues: (args) => impl.listIssues(args),
+    /**
+     * Staff answer a report: { status?, engineer_judgment?, handling_method?, fixed_in_version? }.
+     * Only the columns that changed are sent. Resolves to { changed: [column, ...] }.
+     * (The database decides: policy issues_staff_update. The check here only gives a clear message.)
+     */
+    async replyToIssue(id, want) {
+      if (!isStaffMember(await impl.getMember())) throw new Error('沒有權限：只有 Endex 員工可以回覆回報。');
+      const current = await impl.getIssue(id);
+      if (!current) throw new Error('找不到這筆回報。');
+      const { patch, error } = issueReplyPatch(want, current);
+      if (error) throw new Error(error);
+      const changed = Object.keys(patch);
+      if (changed.length && !(await impl.updateIssue(id, patch))) throw new Error('沒有更新到任何資料（沒有權限，或這筆回報已不存在）。');
+      return { changed };
+    },
+    /** A staff-only note on a report (never shown to the reporter). */
+    async addIssueNote(id, body) {
+      const text = String(body ?? '').trim();
+      if (!text) throw new Error('請先寫筆記內容。');
+      if (!isStaffMember(await impl.getMember())) throw new Error('沒有權限：只有 Endex 員工可以寫內部筆記。');
+      await impl.addIssueNote(id, text);
+    },
 
     // ---- 帳號管理 (admin only; the database enforces it, the page only hides it) ----
     listMembers: () => impl.listMembers(),
