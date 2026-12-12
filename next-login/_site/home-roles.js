@@ -8,7 +8,8 @@
 //
 //   staff (管理員, Endex 員工)   every ToolR card, and 車輛履歷 (帳號管理 for 管理員 only)
 //   customer (客戶)              no 產線快檢, no eBike Tool; 車輛履歷: 查車, 問題回報
-//   individual (個人使用者)      what the rider App has: 儀表板, 紀錄, 設定 (感受), 更新. Nothing of 車輛履歷, and
+//   individual (個人使用者)      what the rider App has: 儀表板, 紀錄, 設定 (感受), 更新, and 回報問題 (a sheet in
+//                                the App, app/js/report.js). Nothing of 車輛履歷, and
 //                                nothing that says it exists (2026-12-12)
 //   a role this page does not know   like an individual (least)
 //   nobody signed in / pending / rejected / disabled / cache older than the App's offline limit: the sign-in card only
@@ -21,7 +22,7 @@
   const CARDS = {
     staff: [...APP, "burn", "qc", "analyzer", "ota", "param", "trace-find", "trace-report"],
     customer: [...APP, "burn", "analyzer", "ota", "trace-find", "trace-report"],
-    individual: [...APP, "fw"],
+    individual: [...APP, "fw", "report"],
   };
   const ROLE_LABEL = { admin: "管理員", endex: "Endex 員工", customer: "客戶", individual: "個人使用者" };
 
@@ -41,7 +42,8 @@
   function homeFor(member) {
     const role = member?.role;
     const set = role === "admin" || role === "endex" ? "staff" : role === "customer" ? "customer" : "individual";
-    const cards = CARDS[set].slice();
+    // 回報問題 is for a real 個人使用者: a role nobody knows may not send one (app/js/report.js canReport)
+    const cards = CARDS[set].filter((c) => c !== "report" || role === "individual");
     if (role === "admin") cards.push("trace-admin");
     return { set, cards, roleLabel: ROLE_LABEL[role] || "使用者" };
   }
