@@ -238,6 +238,19 @@ function applyRoles(site) {
   if (show.set === "individual") {
     document.querySelector("header h1").textContent = "Endex";
     document.querySelector("header p").textContent = "儀表板、紀錄、感受、更新";
+    document.title = "Endex";
+    document.querySelector('[data-group="app"]').textContent = "我的車";
+    // the same cards in a rider's words: no 參數, no upload, no CSV
+    const say = {
+      dash: ["儀表板", "連上車看即時速度和功率，按紅色按鈕錄下這一趟。"],
+      logs: ["紀錄", "自己錄的每一趟：距離、時間、功率和耗電。"],
+      tune: ["感受", "用滑桿調輔助的感覺，寫到車上。"],
+    };
+    for (const [card, [name, text]] of Object.entries(say)) {
+      const a = document.querySelector(`[data-card="${card}"]`);
+      a.querySelector("h2").textContent = name;
+      a.querySelector("p").textContent = text;
+    }
     $("build").hidden = true;   // where each tool came from: for the team
   }
 }
