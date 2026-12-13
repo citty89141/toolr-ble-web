@@ -1,8 +1,14 @@
 // Pure logic (no DOM, no network). Everything here is unit-tested in tests/.
 
-/** Demo mode when any config value is empty, or ?demo=1 is in the address. */
-export function isDemoMode(config, search = '') {
-  if (new URLSearchParams(search).get('demo') === '1') return true;
+/** A development address (the site served from this computer), not the published site. */
+export const isLocalHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/i.test(String(host ?? ''));
+/**
+ * Demo mode when any config value is empty, or ?demo=1 is in the address of a development host.
+ * On the published site ?demo=1 does nothing: the demo shows the whole site (with fake data) to anyone,
+ * including people who must not learn the site exists.
+ */
+export function isDemoMode(config, search = '', host = 'localhost') {
+  if (isLocalHost(host) && new URLSearchParams(search).get('demo') === '1') return true;
   return !config.supabaseUrl || !config.supabaseKey || !config.googleClientId;
 }
 

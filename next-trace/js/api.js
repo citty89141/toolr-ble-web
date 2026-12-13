@@ -10,7 +10,7 @@ import { createDemoImpl } from './api-demo.js';
 
 /** opts: { config, search, storage, loc, history } */
 export async function createApi(opts) {
-  const demo = isDemoMode(opts.config, opts.search);
+  const demo = isDemoMode(opts.config, opts.search, opts.loc?.hostname ?? 'localhost');
   let impl;
   if (demo) impl = createDemoImpl(opts.storage);
   else {
