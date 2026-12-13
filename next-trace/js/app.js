@@ -1,7 +1,7 @@
 // Entry point: hash router + sign-in states + demo banner.
 import { config } from './config.js';
 import { createApi } from './api.js';
-import { parseRoute, canOpenAdmin, canUseTrace } from './logic.js';
+import { parseRoute, canOpenAdmin, canUseTrace, pageTitle, plainError, SIGN_IN_TITLE } from './logic.js';
 import { h, card, note, clear, ROLE_LABEL } from './ui.js';
 import { homePage } from './page-home.js';
 import { vehiclePage } from './page-vehicle.js';
@@ -24,7 +24,7 @@ async function render() {
   try {
     node = gate(member) || (await (ROUTES[parseRoute(location.hash).parts[0] || ''] || homePage)({ api, member, go: (hash) => { location.hash = hash; } }, parseRoute(location.hash)));
   } catch (e) {
-    node = card('發生錯誤', h('p', {}, e.message || String(e)), h('a', { class: 'btn', href: '#/' }, '回首頁'));
+    node = card('發生錯誤', h('p', {}, plainError(e, '頁面沒有載入成功，請重新整理再試一次。')), h('a', { class: 'btn', href: '#/' }, '回首頁'));
   }
   if (token !== renderToken) return; // a newer render started
   clear(el.main).append(node);
@@ -35,8 +35,9 @@ async function render() {
 function gate(m) {
   const out = h('button', { class: 'btn', type: 'button', onclick: () => api.signOut().then(render) }, '登出');
   if (!m) {
-    return card('車輛履歷', h('p', {}, '請先登入，才能查詢車輛、回報問題。'),
-      api.authError ? note(`登入沒有成功（${api.authError}），請再試一次。`, 'warn') : null,
+    // Shared sign-in with the ToolR App: who this is is not known yet, so nothing here names the site
+    return card(SIGN_IN_TITLE, h('p', {}, '請用 Google 帳號登入。'),
+      api.authError ? note('登入沒有成功，請再試一次。', 'warn') : null,
       h('button', { class: 'btn primary block', type: 'button', onclick: () => api.signIn().then(render) }, '用 Google 帳號登入'));
   }
   if (m.status === 'pending') {
@@ -70,11 +71,11 @@ function drawBanner() {
 }
 
 function drawHeader(m) {
-  // An account this site is not for sees no site name and no menu (gate() shows the only card)
-  const blocked = !!m && m.status === 'active' && !canUseTrace(m);
-  document.title = blocked ? 'ENDEX' : '車輛履歷 | ENDEX';
+  // Only staff and customers see the site's name and menu. Signed out, pending, rejected, disabled, 個人使用者 or an
+  // unknown role: just 'ENDEX' (gate() shows the only card)
+  document.title = pageTitle(m);
   const bar = h('div', { class: 'bar' },
-    h('a', { class: 'brand', href: '#/' }, h('small', {}, 'ENDEX'), blocked ? null : '車輛履歷'),
+    h('a', { class: 'brand', href: '#/' }, h('small', {}, 'ENDEX'), canUseTrace(m) ? '車輛履歷' : null),
     canUseTrace(m) ? h('div', { class: 'who' },
       h('span', {}, `${m.display_name || m.email}　${ROLE_LABEL[m.role] || m.role}`),
       h('button', { class: 'btn small', type: 'button', onclick: () => api.signOut().then(render) }, '登出')) : null);
@@ -88,7 +89,7 @@ async function boot() {
   try {
     api = await createApi({ config, search: location.search, storage: window.sessionStorage, loc: location, history });
   } catch (e) {
-    clear(el.main).append(card('無法啟動', h('p', {}, `載入失敗：${e.message}`)));
+    clear(el.main).append(card('無法啟動', h('p', {}, `載入失敗：${plainError(e, '請檢查網路後重新整理頁面。')}`)));
     return;
   }
   if (api.isDemo) {

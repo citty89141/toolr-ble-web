@@ -180,6 +180,32 @@ export const canOpenAdmin = (m) => isActive(m) && m.role === 'admin';
  */
 export const TRACE_ROLES = ['admin', 'endex', 'customer'];
 export const canUseTrace = (m) => isActive(m) && TRACE_ROLES.includes(m.role);
+/**
+ * The browser tab title. The site's name is shown only once the person is known to be staff or a customer:
+ * before sign-in (shared with the ToolR App) the page is just「Endex 登入」, and a signed-in account the site
+ * is not for (pending, rejected, disabled, 個人使用者, unknown role) sees only 'ENDEX'.
+ */
+export const SIGN_IN_TITLE = 'Endex 登入';
+export const pageTitle = (m) => (canUseTrace(m) ? '車輛履歷 | ENDEX' : m ? 'ENDEX' : SIGN_IN_TITLE);
+
+// ---- errors shown to people --------------------------------------------------
+const HAS_CJK = /[㐀-鿿]/;
+/**
+ * An error as one plain Traditional Chinese sentence. Messages this site wrote itself (Chinese) pass through;
+ * database / network / sign-in errors (English, codes) are explained, and anything unknown becomes `fallback`.
+ */
+export function plainError(err, fallback = '發生錯誤，請稍後再試。') {
+  const msg = String(err?.message ?? err ?? '');
+  const code = String(err?.code ?? '');
+  if (HAS_CJK.test(msg)) return msg;
+  if (/failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(msg)) return '連不上伺服器，請檢查網路後再試一次。';
+  if (/jwt|refresh token|session.*(expired|missing)|not authenticated/i.test(msg) || code === 'PGRST301') return '登入已經過期，請重新整理頁面再登入一次。';
+  if (code === '23503' || /foreign key/i.test(msg)) return '找不到這筆回報（可能已經被刪除）。';
+  if (/issues_status_check/i.test(msg)) return '狀態不正確。';
+  if (/body_not_blank/i.test(msg)) return '請先寫筆記內容。';
+  if (code === '42501' || /row-level security|permission denied/i.test(msg)) return '沒有權限（資料庫拒絕）。';
+  return fallback;
+}
 
 // ---- routing / links ---------------------------------------------------------
 /** '#/v/ABC?x=1' -> { parts: ['v','ABC'], query: URLSearchParams } */

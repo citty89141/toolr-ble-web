@@ -4,7 +4,7 @@
 // Before submitting, known issues for model + error code are checked.
 import { h, add, card, note, facts, clear, downloadLinks } from './ui.js';
 import { codesFor, NO_CODE, CATEGORIES } from './codes.js';
-import { familyOf, parseConnectedParams, parseLinks, decideBeforeSubmit, normalizeSerial } from './logic.js';
+import { familyOf, parseConnectedParams, parseLinks, decideBeforeSubmit, normalizeSerial, plainError } from './logic.js';
 
 export async function reportPage(ctx, route) {
   const { api } = ctx;
@@ -141,7 +141,7 @@ export async function reportPage(ctx, route) {
       if (d.action === 'show') showKnownIssue(d.issue, p);
       else await send(p);
     } catch (e) {
-      errBox.append(note(`送出失敗：${e.message}`, 'warn'));
+      errBox.append(note(`送出失敗：${plainError(e)}`, 'warn'));
     } finally { btn.disabled = false; }
   }
 
@@ -153,7 +153,13 @@ export async function reportPage(ctx, route) {
       h('h3', {}, '下載'), downloadLinks(k),
       h('div', { class: 'actions' },
         h('button', { class: 'btn primary block', type: 'button', onclick: () => done() }, '照這個處理'),
-        h('button', { class: 'btn block', type: 'button', onclick: () => send(payload).catch((e) => root.append(note(`送出失敗：${e.message}`, 'warn'))) }, '還是要回報'))));
+        h('button', { class: 'btn block', type: 'button', onclick: (ev) => {
+          // one report per click: locked until it failed
+          const b = ev.currentTarget;
+          if (b.disabled) return;
+          b.disabled = true;
+          send(payload).catch((e) => { root.append(note(`送出失敗：${plainError(e)}`, 'warn')); b.disabled = false; });
+        } }, '還是要回報'))));
   }
   function done() {
     clear(root).append(card('好的', h('p', {}, '這次不會送出回報。照上面的方式處理後如果還是有問題，再回來回報就可以。'),

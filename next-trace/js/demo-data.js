@@ -8,6 +8,7 @@ export const DEMO_ROLES = [
   { key: 'b', label: '客戶 B' },
   { key: 'staff', label: 'Endex 內部' },
   { key: 'admin', label: '管理員' },
+  { key: 'individual', label: '個人使用者' },
   { key: 'pending', label: '等待核准' },
   { key: 'rejected', label: '已停用' },
   { key: 'anon', label: '未登入' },
@@ -24,6 +25,8 @@ export function createDemoStore() {
     staff: { id: 'm-staff', email: 'support@endex.example', display_name: 'Endex 工程師', role: 'endex', status: 'active', customer_scope: [], can_write_vehicle: true, created_at: '2026-09-20T02:00:00Z' },
     admin: { id: 'm-admin', email: 'boss@endex.example', display_name: 'Endex 管理員', role: 'admin', status: 'active', customer_scope: [], can_write_vehicle: true, created_at: '2026-09-01T02:00:00Z' },
     admin2: { id: 'm-admin2', email: 'backup-admin@endex.example', display_name: '備用管理員', role: 'admin', status: 'active', customer_scope: [], can_write_vehicle: true, created_at: '2026-09-02T02:00:00Z' },
+    // an 個人使用者 (ToolR App user): this site shows them nothing; they read their own reports in the App
+    individual: { id: 'm-rider', email: 'rider@gmail.example', display_name: '', role: 'individual', status: 'active', customer_scope: [], can_write_vehicle: false, created_at: '2026-12-09T02:00:00Z' },
     pending: { id: 'm-pending', email: 'newbie@a-bike.example', display_name: '新同事', role: 'customer', status: 'pending', customer_scope: [], can_write_vehicle: false, created_at: '2026-12-03T09:30:00Z' },
     p2: { id: 'm-p2', email: 'sales@c-bike.example', display_name: '周老闆（C 自行車）', role: 'customer', status: 'pending', customer_scope: [], can_write_vehicle: false, created_at: '2026-12-04T01:10:00Z' },
     p3: { id: 'm-p3', email: 'new-engineer@endex.example', display_name: '新進工程師', role: 'customer', status: 'pending', customer_scope: [], can_write_vehicle: false, created_at: '2026-12-04T06:45:00Z' },
@@ -191,6 +194,8 @@ export function createDemoBackend(getRole) {
     const m = me();
     if (isStaff(m)) return store.issues;
     if (isCustomer(m)) return store.issues.filter((i) => i.customer && m.customer_scope.includes(i.customer));
+    // issues_own_individual_read (20261212000100): an individual reads only their own reports without a customer
+    if (m && m.status === 'active' && m.role === 'individual') return store.issues.filter((i) => i.customer == null && i.reporter_id === m.id);
     return [];
   };
   // An issue as the pages get it: staff also get the issue_internal side object (or null); customers never.

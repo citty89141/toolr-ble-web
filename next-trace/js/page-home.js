@@ -1,6 +1,6 @@
 // #/  查車 : one search box + the person's recent reports.
 import { h, card, note, badge, pill, clear } from './ui.js';
-import { normalizeSerial, isStaffMember, isIndividualIssue } from './logic.js';
+import { normalizeSerial, isStaffMember, isIndividualIssue, plainError } from './logic.js';
 import { missingCard } from './page-admin.js';
 
 /** who: also show who sent it (the lists of other people's reports). */
@@ -32,7 +32,7 @@ export async function homePage(ctx) {
       if (rows.length) { ctx.go(`#/v/${encodeURIComponent(sn)}`); return; }
       clear(result).append(notFound(sn));
     } catch (err) {
-      clear(result).append(note(`查詢失敗：${err.message}`, 'warn'));
+      clear(result).append(note(`查詢失敗：${plainError(err)}`, 'warn'));
     }
   });
 

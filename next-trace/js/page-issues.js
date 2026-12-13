@@ -1,7 +1,7 @@
 // #/issues  我的回報 (list) and #/issues/<id> (detail; staff also answer the report there).
 import { h, card, note, facts, badge, pill, extLink, fmtDateTime, clear } from './ui.js';
 import { issueRow } from './page-home.js';
-import { isStaffMember, isIndividualIssue, ISSUE_STATUSES, statusLabel } from './logic.js';
+import { isStaffMember, isIndividualIssue, ISSUE_STATUSES, statusLabel, issueReplyPatch, plainError } from './logic.js';
 
 export async function issuesPage(ctx, route) {
   const id = route.parts[1];
@@ -25,14 +25,20 @@ async function detailPage(ctx, id) {
   const root = h('div', { class: 'stack' });
   const staff = isStaffMember(ctx.member);
   let flash = null;   // message shown once after a save
+  // The form fields of the cards on screen (set while drawing). Saving one card redraws the page with fresh
+  // data; whatever was typed in the OTHER card and not yet saved is carried over instead of being wiped.
+  let fields = {};
+  let keep = {};
 
   async function load() {
     const i = await ctx.api.getIssue(id);
     if (!i) {
+      fields = {};
       clear(root).append(card('找不到這筆回報', h('p', {}, '這筆回報不存在，或你沒有權限看。'), h('a', { class: 'btn', href: '#/issues' }, '回到我的回報')));
       return;
     }
     const reply = [i.engineer_judgment, i.handling_method, i.judgment_remarks].filter(Boolean);
+    fields = {};
     clear(root).append(...[
       h('section', { class: 'card' },
         h('div', { class: 'between' }, h('h2', {}, i.issue_phenomenon || '問題回報'),
@@ -49,30 +55,51 @@ async function detailPage(ctx, id) {
       ),
       card('Endex 的回覆', reply.length ? reply.map((t) => h('p', {}, t)) : h('p', { class: 'muted' }, '還沒有回覆。')),
       staff ? replyCard(i) : null,
-      i.internal_notes ? notesCard(i) : null,
+      staff && i.internal_notes ? notesCard(i) : null,
       h('a', { class: 'btn block', href: '#/issues' }, '回到我的回報'),
     ].filter(Boolean));
+    keep = {};
   }
 
   // Run one action from a button: lock it, show what went wrong next to it, redraw when it worked.
-  async function run(btn, msg, work) {
+  // work() resolves to { where, text, reload }: reload false = nothing was sent, nothing to redraw.
+  async function run(btn, msg, where, work) {
+    if (btn.disabled) return;
     btn.disabled = true;
     clear(msg);
-    try { flash = await work(); await load(); } catch (e) { msg.append(note(`沒有存成功：${e.message}`, 'warn')); btn.disabled = false; }
+    let done;
+    try { done = await work(); } catch (e) {
+      msg.append(note(`沒有存成功：${plainError(e)}`, 'warn'));
+      btn.disabled = false;
+      return;
+    }
+    if (done.reload === false) { msg.append(note(done.text)); btn.disabled = false; return; }
+    // keep what is typed in the other card
+    if (where === 'reply' && fields.note) keep.note = fields.note.value;
+    if (where === 'note' && fields.reply) keep.reply = fields.reply();
+    flash = { where, text: done.text };
+    try { await load(); } catch (e) {
+      flash = null; keep = {};
+      msg.append(note(`${done.text}但重新載入失敗（${plainError(e)}），請重新整理頁面。`, 'warn'));
+      btn.disabled = false;
+    }
   }
 
   function replyCard(i) {
-    const status = h('select', { id: 'issueStatus' }, ISSUE_STATUSES.map((s) => h('option', { value: s, selected: s === i.status }, statusLabel(s))));
-    const judgment = h('textarea', { id: 'issueJudgment', rows: 3, value: i.engineer_judgment || '' });
-    const handling = h('textarea', { id: 'issueHandling', rows: 3, value: i.handling_method || '' });
-    const fixed = h('input', { id: 'issueFixed', type: 'text', autocomplete: 'off', placeholder: '例如 UC1.3.0（沒有就留空）', value: i.fixed_in_version || '' });
+    const draft = keep.reply || {};
+    const val = (k) => (draft[k] !== undefined ? draft[k] : i[k] || '');
+    const status = h('select', { id: 'issueStatus' }, ISSUE_STATUSES.map((s) => h('option', { value: s, selected: s === (draft.status ?? i.status) }, statusLabel(s))));
+    const judgment = h('textarea', { id: 'issueJudgment', rows: 3, value: val('engineer_judgment') });
+    const handling = h('textarea', { id: 'issueHandling', rows: 3, value: val('handling_method') });
+    const fixed = h('input', { id: 'issueFixed', type: 'text', autocomplete: 'off', placeholder: '例如 UC1.3.0（沒有就留空）', value: val('fixed_in_version') });
+    const form = () => ({ status: status.value, engineer_judgment: judgment.value, handling_method: handling.value, fixed_in_version: fixed.value });
+    // only the fields edited in this form (what keep.reply carries over a redraw)
+    fields.reply = () => { const f = form(); const { patch = {} } = issueReplyPatch(f, i); return Object.fromEntries(Object.keys(patch).map((k) => [k, f[k]])); };
     const msg = h('div', { 'aria-live': 'polite' }, flash?.where === 'reply' ? note(flash.text, 'good') : null);
     if (flash?.where === 'reply') flash = null;
-    const save = h('button', { class: 'btn primary block', type: 'button', onclick: (e) => run(e.currentTarget, msg, async () => {
-      const { changed } = await ctx.api.replyToIssue(i.id, {
-        status: status.value, engineer_judgment: judgment.value, handling_method: handling.value, fixed_in_version: fixed.value,
-      });
-      return { where: 'reply', text: changed.length ? '已儲存，回報人現在看得到。' : '內容沒有變，沒有送出。' };
+    const save = h('button', { class: 'btn primary block', type: 'button', onclick: (e) => run(e.currentTarget, msg, 'reply', async () => {
+      const { changed } = await ctx.api.replyToIssue(i.id, form(), { seen: i });
+      return changed.length ? { text: '已儲存，回報人現在看得到。' } : { text: '內容沒有變，沒有送出。', reload: false };
     }) }, '儲存回覆');
     return card('回覆這筆回報（Endex 員工）',
       h('p', { class: 'muted' }, '下面四項回報人都看得到。不想讓對方看到的，寫在內部筆記。'),
@@ -84,12 +111,13 @@ async function detailPage(ctx, id) {
   }
 
   function notesCard(i) {
-    const body = h('textarea', { id: 'issueNote', rows: 2, placeholder: '寫一則內部筆記' });
+    const body = h('textarea', { id: 'issueNote', rows: 2, placeholder: '寫一則內部筆記', value: keep.note || '' });
+    fields.note = body;
     const msg = h('div', { 'aria-live': 'polite' }, flash?.where === 'note' ? note(flash.text, 'good') : null);
     if (flash?.where === 'note') flash = null;
-    const add = h('button', { class: 'btn block', type: 'button', onclick: (e) => run(e.currentTarget, msg, async () => {
+    const add = h('button', { class: 'btn block', type: 'button', onclick: (e) => run(e.currentTarget, msg, 'note', async () => {
       await ctx.api.addIssueNote(i.id, body.value);
-      return { where: 'note', text: '筆記已加上。' };
+      return { text: '筆記已加上。' };
     }) }, '加上筆記');
     return card('內部筆記（只有 Endex 員工看得到）',
       i.internal_notes.length ? h('ul', { class: 'list plain' }, i.internal_notes.map((n) => h('li', {}, n.body, h('small', { class: 'muted' }, `　${fmtDateTime(n.created_at)}`)))) : h('p', { class: 'muted' }, '沒有筆記。'),

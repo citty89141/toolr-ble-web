@@ -4,7 +4,7 @@
 //                                 admin lists seen working as admin. Not yet tried: approving a member,
 //                                 a customer account, sending a report)
 // Functions here are the same in both modes.
-import { isDemoMode, buildVehicleView, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin, issueReplyPatch } from './logic.js';
+import { isDemoMode, buildVehicleView, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin, issueReplyPatch, plainError } from './logic.js';
 import { planMemberChange, explainMemberError } from './admin-logic.js';
 import { createDemoImpl } from './api-demo.js';
 
@@ -38,24 +38,39 @@ export async function createApi(opts) {
     /**
      * Staff answer a report: { status?, engineer_judgment?, handling_method?, fixed_in_version? }.
      * Only the columns that changed are sent. Resolves to { changed: [column, ...] }.
+     * seen: the report as the form showed it. Then only what the person edited in the form is sent, so a
+     * column someone else changed meanwhile is not overwritten with the old value the form still holds.
      * (The database decides: policy issues_staff_update. The check here only gives a clear message.)
+     * Errors are thrown as plain Chinese sentences.
      */
-    async replyToIssue(id, want) {
-      if (!isStaffMember(await impl.getMember())) throw new Error('沒有權限：只有 Endex 員工可以回覆回報。');
-      const current = await impl.getIssue(id);
-      if (!current) throw new Error('找不到這筆回報。');
-      const { patch, error } = issueReplyPatch(want, current);
-      if (error) throw new Error(error);
-      const changed = Object.keys(patch);
-      if (changed.length && !(await impl.updateIssue(id, patch))) throw new Error('沒有更新到任何資料（沒有權限，或這筆回報已不存在）。');
-      return { changed };
+    async replyToIssue(id, want, { seen = null } = {}) {
+      try {
+        if (!isStaffMember(await impl.getMember())) throw new Error('沒有權限：只有 Endex 員工可以回覆回報。');
+        let ask = want || {};
+        if (seen) {
+          const edited = issueReplyPatch(ask, seen);
+          if (edited.error) throw new Error(edited.error);
+          ask = Object.fromEntries(Object.keys(edited.patch).map((k) => [k, want[k]]));
+          if (!Object.keys(ask).length) return { changed: [] };
+        }
+        const current = await impl.getIssue(id);
+        if (!current) throw new Error('找不到這筆回報（可能已經被刪除）。');
+        const { patch, error } = issueReplyPatch(ask, current);
+        if (error) throw new Error(error);
+        const changed = Object.keys(patch);
+        if (changed.length && !(await impl.updateIssue(id, patch))) throw new Error('沒有更新到任何資料（沒有權限，或這筆回報已不存在）。');
+        return { changed };
+      } catch (e) { throw new Error(plainError(e, '儲存失敗，請稍後再試。')); }
     },
-    /** A staff-only note on a report (never shown to the reporter). */
+    /** A staff-only note on a report (never shown to the reporter). Errors are plain Chinese sentences. */
     async addIssueNote(id, body) {
-      const text = String(body ?? '').trim();
-      if (!text) throw new Error('請先寫筆記內容。');
-      if (!isStaffMember(await impl.getMember())) throw new Error('沒有權限：只有 Endex 員工可以寫內部筆記。');
-      await impl.addIssueNote(id, text);
+      try {
+        if (!isStaffMember(await impl.getMember())) throw new Error('沒有權限：只有 Endex 員工可以寫內部筆記。');
+        const text = String(body ?? '').trim();
+        if (!text) throw new Error('請先寫筆記內容。');
+        if (!(await impl.getIssue(id))) throw new Error('找不到這筆回報（可能已經被刪除）。');
+        await impl.addIssueNote(id, text);
+      } catch (e) { throw new Error(plainError(e, '筆記沒有加上，請稍後再試。')); }
     },
 
     // ---- 帳號管理 (admin only; the database enforces it, the page only hides it) ----
