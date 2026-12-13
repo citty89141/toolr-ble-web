@@ -27,12 +27,20 @@
   const ROLE_LABEL = { admin: "管理員", endex: "Endex 員工", customer: "客戶", individual: "個人使用者" };
 
   /** The App's copy of the signed-in member, or null (nobody, not active, or too old to open the App offline). */
+  // The copy of the members row must be the session's account's (app/js/auth-core.js cacheBelongs): the session is
+  // shared with other tabs and the 車輛履歷 site, which may sign in someone else. uid: the session's user id the App
+  // asked with; a copy without it (older App) counts only if the e-mail addresses agree.
   function readMember(storage, now) {
     try {
-      if (!JSON.parse(storage.getItem(SESSION_KEY))?.refresh_token) return null;
+      const s = JSON.parse(storage.getItem(SESSION_KEY));
+      if (!s || typeof s.refresh_token !== "string" || !s.refresh_token) return null;
+      const uid = s.user?.id;
+      if (typeof uid !== "string" || !uid) return null;
       const c = JSON.parse(storage.getItem(CACHE_KEY));
       const m = c?.member;
       if (!m || !m.id || m.status !== "active" || !Number.isFinite(c.checkedAt)) return null;
+      if (c.uid ? c.uid !== uid : !(typeof m.email === "string" && m.email.trim()
+        && m.email.trim().toLowerCase() === String(s.user.email || "").trim().toLowerCase())) return null;
       if (now - c.checkedAt > OFFLINE_GRACE_MS) return null;
       return { id: String(m.id), role: String(m.role || ""), name: String(m.display_name || m.email || "").trim() };
     } catch { return null; }
