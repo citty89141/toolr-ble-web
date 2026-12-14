@@ -40,5 +40,8 @@
       "commit": "be7741c（另外部署）"
     }
   },
-  "auth": true
+  "auth": true,
+  "cloud": {
+    "url": "https://script.google.com/macros/s/AKfycbzM_kgkutVMCa6XcsN8nF8wypIYvjTnfXyQVURpfIxoAlGJjsP9WtKeRAIui1vZd_wgmQ/exec"
+  }
 }
