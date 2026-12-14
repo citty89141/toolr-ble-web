@@ -8,11 +8,12 @@ import { vehiclePage } from './page-vehicle.js';
 import { reportPage } from './page-report.js';
 import { issuesPage } from './page-issues.js';
 import { adminPage } from './page-admin.js';
+import { recordingsPage } from './page-recordings.js';
 
 const el = { banner: document.getElementById('banner'), head: document.getElementById('head'), main: document.getElementById('app') };
 let api, renderToken = 0;
 
-const ROUTES = { '': homePage, v: vehiclePage, report: reportPage, issues: issuesPage, admin: adminPage };
+const ROUTES = { '': homePage, v: vehiclePage, report: reportPage, issues: issuesPage, recordings: recordingsPage, admin: adminPage };
 
 async function render() {
   const token = ++renderToken;
@@ -73,14 +74,14 @@ function drawBanner() {
 function drawHeader(m) {
   // Only staff and customers see the site's name and menu. Signed out, pending, rejected, disabled, 個人使用者 or an
   // unknown role: just 'ENDEX' (gate() shows the only card)
-  document.title = pageTitle(m);
+  document.title = pageTitle(m, parseRoute(location.hash).parts[0] || '');
   const bar = h('div', { class: 'bar' },
     h('a', { class: 'brand', href: '#/' }, h('small', {}, 'ENDEX'), canUseTrace(m) ? '車輛履歷' : null),
     canUseTrace(m) ? h('div', { class: 'who' },
       h('span', {}, `${m.display_name || m.email}　${ROLE_LABEL[m.role] || m.role}`),
       h('button', { class: 'btn small', type: 'button', onclick: () => api.signOut().then(render) }, '登出')) : null);
   const nav = canUseTrace(m) ? h('nav', {}, h('a', { href: '#/' }, '查車'), h('a', { href: '#/report' }, '回報問題'), h('a', { href: '#/issues' }, '我的回報'),
-    canOpenAdmin(m) ? h('a', { href: '#/admin' }, '帳號管理') : null) : null;
+    h('a', { href: '#/recordings' }, '錄製紀錄'), canOpenAdmin(m) ? h('a', { href: '#/admin' }, '帳號管理') : null) : null;
   // (Element.append(null) writes the text "null": only real nodes go in)
   clear(el.head).append(...[bar, nav].filter(Boolean));
 }

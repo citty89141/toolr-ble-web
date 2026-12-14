@@ -135,6 +135,24 @@ export async function createSupabaseImpl({ config, storage, loc, history, create
     async addIssueNote(id, body) {
       must(await sb.from('issue_internal_notes').insert({ issue_id: id, body }));
     },
+    // ---- 錄製紀錄: rpc list_recordings (SECURITY INVOKER, so RLS decides the rows; already sorted) ----
+    // PostgREST returns at most 1000 rows per request, so page through (the function's ORDER BY ends with id).
+    async listRecordings() {
+      const out = [];
+      for (let from = 0; from < 50000; from += 1000) {
+        const rows = must(await sb.rpc('list_recordings').range(from, from + 999)) || [];
+        out.push(...rows);
+        if (rows.length < 1000) break;
+      }
+      return out;
+    },
+    // Resolves to the deleted row's id, or null when nothing was deleted (RLS hides it / not allowed).
+    // Only the index row goes; the Drive file is not touched.
+    async deleteRecording(id) {
+      const rows = must(await sb.from('recordings').delete().eq('id', id).select('id')) || [];
+      return rows[0]?.id ?? null;
+    },
+
     // ---- 帳號管理: members table (admin reads all; policies + guard trigger decide the rest) ----
     async listMembers() {
       return must(await sb.from('members').select('*').order('created_at')) || [];

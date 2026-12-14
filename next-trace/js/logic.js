@@ -192,7 +192,100 @@ export const canUseTrace = (m) => isActive(m) && TRACE_ROLES.includes(m.role);
  * is not for (pending, rejected, disabled, 個人使用者, unknown role) sees only 'ENDEX'.
  */
 export const SIGN_IN_TITLE = 'Endex 登入';
-export const pageTitle = (m) => (canUseTrace(m) ? '車輛履歷 | ENDEX' : m ? 'ENDEX' : SIGN_IN_TITLE);
+/** Pages with a name of their own in the tab title (route's first part -> name). */
+export const SECTION_TITLE = { recordings: '錄製紀錄' };
+export const pageTitle = (m, section = '') => (canUseTrace(m)
+  ? (SECTION_TITLE[section] ? `${SECTION_TITLE[section]} | 車輛履歷 | ENDEX` : '車輛履歷 | ENDEX')
+  : m ? 'ENDEX' : SIGN_IN_TITLE);
+
+// ---- 錄製紀錄 (public.recordings via rpc list_recordings) ------------------------
+/** Deleting a recordings row (the index entry, never the Drive file). The site offers it to admins only. */
+export const canDeleteRecording = (m) => canOpenAdmin(m);
+/** Group order of the list: customer companies, then 個人使用者, then Endex's own, then old files. */
+export const RECORDING_GROUP_ORDER = ['customer', 'individual', 'endex', 'legacy'];
+export const UNKNOWN_VEHICLE = '未知車輛';
+
+/** 754.5 -> '12 分 35 秒' ; 3720 -> '1 小時 2 分' ; null -> '' */
+export function fmtDuration(sec) {
+  if (sec == null || sec === '' || !Number.isFinite(Number(sec)) || Number(sec) < 0) return '';
+  const s = Math.round(Number(sec));
+  if (s < 60) return `${s} 秒`;
+  if (s < 3600) return `${Math.floor(s / 60)} 分 ${s % 60} 秒`;
+  return `${Math.floor(s / 3600)} 小時 ${Math.floor((s % 3600) / 60)} 分`;
+}
+/** 1048576 -> '1.0 MB' ; null -> '' */
+export function fmtBytes(n) {
+  if (n == null || n === '' || !Number.isFinite(Number(n)) || Number(n) < 0) return '';
+  const v = Number(n);
+  if (v < 1024) return `${v} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let x = v / 1024, i = 0;
+  while (x >= 1024 && i < units.length - 1) { x /= 1024; i++; }
+  return `${x.toFixed(1)} ${units[i]}`;
+}
+
+const fold = (s) => String(s ?? '').normalize('NFKC').trim().toLowerCase();
+/**
+ * The product-line filter and the search box. line: '' (all) or 'uart' / 'can' / 'schaca'.
+ * q: matched (case-insensitive, full-width folded) against the controller serial, the uploader's name and e-mail.
+ */
+export function filterRecordings(rows, { line = '', q = '' } = {}) {
+  const want = fold(q);
+  return (rows || []).filter((r) => (!line || r.product_line === line) &&
+    (!want || [r.controller_sn, r.uploader_label, r.uploader_email].some((v) => fold(v).includes(want))));
+}
+
+const newestFirst = (a, b) =>
+  (b.started_at ? 1 : 0) - (a.started_at ? 1 : 0) ||
+  String(b.started_at ?? '').localeCompare(String(a.started_at ?? '')) ||
+  String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')) ||
+  String(a.id ?? '').localeCompare(String(b.id ?? ''));
+const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * rows of rpc('list_recordings') -> the page's tree:
+ *   [{ kind, label, uploaders: [{ key, label, email, vehicles: [{ sn, model, label, rows: [...] }] }] }]
+ * group (客戶公司 / 個人使用者 / Endex / 舊檔) -> uploader -> vehicle (controller serial, or 未知車輛) -> newest first.
+ * staff false (customers): only customer-company groups are kept, whatever the rows say (the database already
+ * returns only their own company's rows; this is a second lock so a customer page never shows another group).
+ */
+export function groupRecordings(rows, { staff = false } = {}) {
+  const groups = new Map();
+  for (const r of rows || []) {
+    const kind = RECORDING_GROUP_ORDER.includes(r.group_kind) ? r.group_kind : 'legacy';
+    if (!staff && kind !== 'customer') continue;
+    const gKey = kind === 'customer' ? `customer\u0000${r.customer ?? r.group_label ?? ''}` : kind;
+    let g = groups.get(gKey);
+    if (!g) {
+      const label = kind === 'customer' ? (r.customer || r.group_label || '（客戶不明）')
+        : kind === 'individual' ? '個人使用者' : kind === 'endex' ? 'Endex' : '舊檔（上傳者不明）';
+      g = { kind, label, byUploader: new Map() };
+      groups.set(gKey, g);
+    }
+    const uKey = r.uploader_id || r.uploader_email || `label:${r.uploader_label ?? ''}`;
+    let u = g.byUploader.get(uKey);
+    if (!u) { u = { key: uKey, label: r.uploader_label || r.uploader_email || '（不明）', email: r.uploader_email || '', byVehicle: new Map() }; g.byUploader.set(uKey, u); }
+    const sn = String(r.controller_sn ?? '').trim();
+    let v = u.byVehicle.get(sn);
+    if (!v) { v = { sn: sn || null, model: r.vehicle_model || null, label: sn || UNKNOWN_VEHICLE, rows: [] }; u.byVehicle.set(sn, v); }
+    if (!v.model && r.vehicle_model) v.model = r.vehicle_model;
+    v.rows.push(r);
+  }
+  const out = [...groups.values()].sort((a, b) =>
+    RECORDING_GROUP_ORDER.indexOf(a.kind) - RECORDING_GROUP_ORDER.indexOf(b.kind) || byText(a.label, b.label));
+  return out.map((g) => ({
+    kind: g.kind, label: g.label,
+    uploaders: [...g.byUploader.values()]
+      .sort((a, b) => byText(a.email || '￿', b.email || '￿') || byText(a.label, b.label))
+      .map((u) => ({
+        key: u.key, label: u.label, email: u.email,
+        // known serials in text order, 未知車輛 last
+        vehicles: [...u.byVehicle.values()]
+          .sort((a, b) => (a.sn ? 0 : 1) - (b.sn ? 0 : 1) || byText(a.sn ?? '', b.sn ?? ''))
+          .map((v) => ({ ...v, rows: v.rows.slice().sort(newestFirst) })),
+      })),
+  }));
+}
 
 // ---- errors shown to people --------------------------------------------------
 const HAS_CJK = /[㐀-鿿]/;

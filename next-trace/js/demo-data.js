@@ -139,9 +139,35 @@ export function createDemoStore() {
     { id: 'n1', issue_id: 'i1', body: '客戶 A 的第一批；已通知業務。', author_id: 'm-staff', created_at: '2026-11-03T01:00:00Z' },
     { id: 'n2', issue_id: 'i2', body: '懷疑馬達溫升，待要錄製檔。', author_id: 'm-staff', created_at: '2026-11-21T01:00:00Z' },
   ];
+  // public.recordings: index of ride recordings uploaded from the ToolR App (the files stay in Google Drive).
+  // Uploader name / e-mail are the snapshot the database copies at upload time.
+  const rec = (id, o) => ({
+    id, owner_kind: o.kind, customer: o.customer ?? null, uploader_id: o.by?.[0] ?? null, uploader_name: o.by?.[1] ?? null, uploader_email: o.by?.[2] ?? null,
+    controller_sn: o.sn ?? null, vehicle_model: o.model ?? null, product_line: o.line ?? null, fw_version: o.fw ?? null,
+    started_at: o.at ?? null, duration_s: o.dur ?? null, size_bytes: o.size ?? null,
+    drive_file_id: `demoDrive${id}xxxx`, drive_folder_path: o.folder, file_name: o.file ?? null,
+    source_app: 'toolr', app_version: '1.4.0', note: o.note ?? null, created_at: o.created ?? o.at ?? '2026-12-01T00:00:00Z',
+  });
+  const WANG = ['m-a', '王小明（A 車業）', 'wang@a-bike.example'];
+  const CHEN = ['m-a2', '陳大文（A 車業）', 'chen@a-bike.example'];
+  const LIN = ['m-b', '林小華（B 電動）', 'lin@b-motor.example'];
+  const RIDER = ['m-rider', 'rider@gmail.example', 'rider@gmail.example'];
+  const STAFF = ['m-staff', 'Endex 工程師', 'support@endex.example'];
+  const recordings = [
+    rec('r01', { kind: 'customer', customer: 'A 車業', by: WANG, sn: '20250910-017', model: 'AX-500 城市車', line: 'uart', fw: 'UC1.2.0', at: '2026-11-01T23:40:00Z', dur: 1520, size: 3_480_000, folder: '錄製/A 車業/wang@a-bike.example/2026-11', file: 'ride_20261102_0740.csv' }),
+    rec('r02', { kind: 'customer', customer: 'A 車業', by: WANG, sn: '20250910-017', model: 'AX-500 城市車', line: 'uart', fw: 'UC1.3.0', at: '2026-11-25T01:05:00Z', dur: 754.5, size: 1_710_000, folder: '錄製/A 車業/wang@a-bike.example/2026-11', file: 'ride_20261125_0905.csv', note: '更新韌體後複測' }),
+    rec('r03', { kind: 'customer', customer: 'A 車業', by: WANG, sn: '260625012', model: 'AX-C1 輕跨', line: 'can', fw: 'CA2.0.1', at: '2026-11-19T06:30:00Z', dur: 4210, size: 9_900_000, folder: '錄製/A 車業/wang@a-bike.example/2026-11', file: 'ride_20261119_1430.csv', note: '山區送貨，連續爬坡' }),
+    rec('r04', { kind: 'customer', customer: 'A 車業', by: WANG, line: 'can', at: '2026-12-02T02:00:00Z', dur: 95, size: 210_000, folder: '錄製/A 車業/wang@a-bike.example/2026-12', file: 'ride_20261202_1000.csv' }),
+    rec('r05', { kind: 'customer', customer: 'A 車業', by: CHEN, sn: '20250910-031', model: 'AX-500 城市車', line: 'uart', fw: 'UC1.2.0', at: '2026-11-28T03:15:00Z', dur: 610, size: 1_350_000, folder: '錄製/A 車業/chen@a-bike.example/2026-11', file: 'ride_20261128_1115.csv' }),
+    rec('r06', { kind: 'customer', customer: 'B 電動', by: LIN, sn: '20250302-005', model: 'BX-1000 貨運', line: 'uart', fw: 'UC1.0.4', at: '2026-12-01T04:20:00Z', dur: 2890, size: 6_400_000, folder: '錄製/B 電動/lin@b-motor.example/2026-12', file: 'ride_20261201_1220.csv', note: '重載斷電' }),
+    rec('r07', { kind: 'individual', by: RIDER, sn: 'SX2600123', model: 'Schaca 通勤車', line: 'schaca', fw: 'SC1.0.0', at: '2026-12-09T10:10:00Z', dur: 1830, size: 4_050_000, folder: '錄製/個人使用者/rider@gmail.example/2026-12', file: 'ride_20261209_1810.csv' }),
+    rec('r08', { kind: 'individual', by: RIDER, sn: 'SX2600123', model: 'Schaca 通勤車', line: 'schaca', fw: 'SC1.0.0', at: '2026-12-10T00:50:00Z', dur: 1290, size: 2_870_000, folder: '錄製/個人使用者/rider@gmail.example/2026-12', file: 'ride_20261210_0850.csv' }),
+    rec('r09', { kind: 'endex', by: STAFF, line: 'can', fw: 'CA2.1.0-rc1', at: '2026-12-05T07:00:00Z', dur: 300, size: 640_000, folder: '錄製/Endex/support@endex.example/2026-12', file: 'bench_20261205.csv', note: '台架測試' }),
+    rec('r10', { kind: 'legacy', folder: '錄製/舊檔', file: 'LOG_興隆公園上坡測試.CSV', size: 812_000, created: '2026-12-06T00:00:00Z' }),
+  ];
   return {
     members, hardware_sigs, shipments, shipment_internal, components, component_internal, version_releases, version_release_internal,
-    version_vehicle_models, known_issues, issues, issue_internal, issue_internal_notes, seq: 100,
+    version_vehicle_models, known_issues, issues, issue_internal, issue_internal_notes, recordings, seq: 100,
   };
 }
 
@@ -197,6 +223,22 @@ export function createDemoBackend(getRole) {
     // issues_own_individual_read (20261212000100): an individual reads only their own reports without a customer
     if (m && m.status === 'active' && m.role === 'individual') return store.issues.filter((i) => i.customer == null && i.reporter_id === m.id);
     return [];
+  };
+  // recordings_staff_read / recordings_customer_read / recordings_own_individual_read (20261210000600)
+  const recordingsVisible = () => {
+    const m = me();
+    if (isStaff(m)) return store.recordings;
+    if (isCustomer(m)) return store.recordings.filter((r) => r.owner_kind === 'customer' && m.customer_scope.includes(r.customer));
+    if (m && m.status === 'active') return store.recordings.filter((r) => r.owner_kind === 'individual' && r.uploader_id === m.id);
+    return [];
+  };
+  // recordings_admin_delete + recordings_uploader_delete (20261214000100)
+  const mayDeleteRecording = (r) => {
+    const m = me();
+    if (!m || m.status !== 'active') return false;
+    if (m.role === 'admin') return true;
+    return r.uploader_id === m.id && (isStaff(m) || r.owner_kind === 'individual' ||
+      (r.owner_kind === 'customer' && (m.customer_scope || []).includes(r.customer)));
   };
   // An issue as the pages get it: staff also get the issue_internal side object (or null); customers never.
   const issueShape = (i) => withSide(i, 'issue_internal', store.issue_internal, 'issue_id');
@@ -260,6 +302,35 @@ export function createDemoBackend(getRole) {
             po_no: s.po_no, part_no: c.part_no, model: c.model, hw_version: c.hw_version, sig: c.sig, sn_start: c.sn_start, sn_end: c.sn_end,
           };
         }));
+    },
+
+    // rpc('list_recordings'): the rows the caller may read, in the function's shape and order
+    async listRecordings() {
+      await tick();
+      const kindRank = { customer: 1, individual: 2, endex: 3 };
+      const c = (a, b) => (a == null ? (b == null ? 0 : 1) : b == null ? -1 : a < b ? -1 : a > b ? 1 : 0);   // "C" order, nulls last
+      return clone(recordingsVisible().slice().sort((a, b) =>
+        (kindRank[a.owner_kind] || 4) - (kindRank[b.owner_kind] || 4) || c(a.customer, b.customer) ||
+        c(a.uploader_email, b.uploader_email) || c(a.vehicle_model, b.vehicle_model) || c(a.controller_sn, b.controller_sn) ||
+        c(b.started_at, a.started_at) || String(b.created_at).localeCompare(String(a.created_at)) || a.id.localeCompare(b.id))
+        .map((r) => ({
+          id: r.id, group_kind: r.owner_kind,
+          group_label: r.owner_kind === 'customer' ? r.customer : r.owner_kind === 'individual' ? '個人使用者' : r.owner_kind === 'endex' ? 'Endex' : '舊檔（上傳者不明）',
+          customer: r.customer, uploader_id: r.uploader_id,
+          uploader_label: (r.uploader_name || '').trim() || r.uploader_email || (r.owner_kind === 'legacy' ? '（不明）' : '（帳號已刪除）'),
+          uploader_email: r.uploader_email, vehicle_model: r.vehicle_model, controller_sn: r.controller_sn, product_line: r.product_line,
+          fw_version: r.fw_version, started_at: r.started_at, duration_s: r.duration_s, size_bytes: r.size_bytes,
+          drive_file_id: r.drive_file_id, drive_folder_path: r.drive_folder_path, file_name: r.file_name,
+          source_app: r.source_app, app_version: r.app_version, note: r.note, created_at: r.created_at,
+        })));
+    },
+    // delete from recordings where id = :id ; resolves to the id, or null when nothing was deleted (RLS)
+    async deleteRecording(id) {
+      await tick();
+      const r = recordingsVisible().find((x) => x.id === id);
+      if (!r || !mayDeleteRecording(r)) return null;
+      store.recordings = store.recordings.filter((x) => x.id !== id);
+      return id;
     },
 
     // rpc('lookup_serial')

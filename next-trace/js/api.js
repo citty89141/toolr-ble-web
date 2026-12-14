@@ -4,7 +4,7 @@
 //                                 admin lists seen working as admin. Not yet tried: approving a member,
 //                                 a customer account, sending a report)
 // Functions here are the same in both modes.
-import { isDemoMode, buildVehicleView, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin, issueReplyPatch, plainError } from './logic.js';
+import { isDemoMode, buildVehicleView, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin, canDeleteRecording, issueReplyPatch, plainError } from './logic.js';
 import { planMemberChange, explainMemberError } from './admin-logic.js';
 import { createDemoImpl } from './api-demo.js';
 
@@ -71,6 +71,36 @@ export async function createApi(opts) {
         if (!(await impl.getIssue(id))) throw new Error('找不到這筆回報（可能已經被刪除）。');
         await impl.addIssueNote(id, text);
       } catch (e) { throw new Error(plainError(e, '筆記沒有加上，請稍後再試。')); }
+    },
+
+    // ---- 錄製紀錄 (rpc list_recordings; the database decides who sees which rows) ----
+    /**
+     * The recordings this person may see, as rpc('list_recordings') returns them. For anybody who is not staff
+     * the Drive file id and folder are removed here, so no page can show them (opening files is a later step).
+     * Errors are thrown as plain Chinese sentences.
+     */
+    async listRecordings() {
+      try {
+        const [rows, me] = await Promise.all([impl.listRecordings(), impl.getMember()]);
+        const staff = isStaffMember(me);
+        return (rows || []).map((r) => {
+          if (staff) return r;
+          const rest = { ...r };
+          delete rest.drive_file_id;
+          delete rest.drive_folder_path;
+          return rest;
+        });
+      } catch (e) { throw new Error(plainError(e, '錄製紀錄沒有載入成功，請稍後再試。')); }
+    },
+    /**
+     * Admin only on this site: remove one recordings row (the index entry; the file in Google Drive stays).
+     * (The database decides: policies recordings_admin_delete / recordings_uploader_delete.)
+     */
+    async deleteRecording(id) {
+      try {
+        if (!canDeleteRecording(await impl.getMember())) throw new Error('沒有權限：只有管理員可以在這裡刪除錄製紀錄。');
+        if (!(await impl.deleteRecording(id))) throw new Error('沒有刪到任何資料（沒有權限，或這筆紀錄已經不在了）。');
+      } catch (e) { throw new Error(plainError(e, '刪除沒有成功，請稍後再試。')); }
     },
 
     // ---- 帳號管理 (admin only; the database enforces it, the page only hides it) ----
