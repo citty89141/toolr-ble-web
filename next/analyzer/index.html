@@ -281,6 +281,31 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
 .mctool button { min-width: 40px; justify-content: center; padding: 0 10px; }
 .mcharts .ctitle { font-size: 13px; font-weight: 700; color: var(--text2); margin: 10px 0 0 2px; }
 .mcharts .u-legend { font-size: 12px; }
+/* 產線 view: QC reports of the phone App's 產線快檢 (toolsb app/js/qc-check.js, docs/QC_TEMPLATE.md) */
+.qcres { border-radius: 12px; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: #fff; }
+.qcres.ok { background: #276B43; } .qcres.ng { background: #A6392F; } .qcres.unk { background: #8F560A; }
+.qcres b { font-size: 22px; letter-spacing: .08em; }
+.qcres span { font-size: 13px; opacity: .92; overflow-wrap: anywhere; }
+.qcck { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line2); font-size: 13.5px; }
+.qcck:first-child { border-top: 0; }
+.qcck .ic { width: 22px; height: 22px; border-radius: 11px; flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--panel); background: var(--c8); }
+.qcck .ic.pass { background: var(--okdot); } .qcck .ic.fail, .qcck .ic.skip { background: var(--baddot); } .qcck .ic.unknown { background: var(--warndot); } .qcck .ic.na { background: var(--line); color: var(--muted); }
+.qcck .nm { flex: 1 1 0; min-width: 0; }
+.qcck .nm small { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.qcck .v { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; max-width: 50%; }
+.qcck .v small { display: block; font-size: 11.5px; color: var(--muted); }
+.qcck button { min-height: 32px; padding: 0 10px; font-size: 12.5px; flex: none; }
+.qcgrp { margin: 10px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); }
+.qctable tr[data-i] { cursor: pointer; }
+.qctable tr[data-i]:hover td, .qctable tr[data-i]:focus-visible td { background: var(--accent-bg); }
+.qctable td.fail { color: var(--bad); font-weight: 700; } .qctable td.pass { color: var(--ok); font-weight: 700; } .qctable td.unknown { color: var(--warn); font-weight: 700; }
+.qctable td.wrap { white-space: normal; min-width: 180px; }
+.qctop { display: flex; flex-direction: column; gap: 6px; }
+.qctop div { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; }
+.qctop b { font-variant-numeric: tabular-nums; }
+.qctop .tag { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--sub); color: var(--text2); flex: none; }
+.qcempty { padding: 24px 4px; }
+.qckpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 </style>
 </head>
 <body>
@@ -294,7 +319,7 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
       <div class="filechip" id="fileinfo">RAW / TRQ / LOG / FST 都可以</div>
       <span class="spacer" style="flex:1 1 0"></span>
       <div class="row">
-        <label class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>開啟<span class="wide">檔案</span><input id="file" type="file" accept=".csv,.CSV,.gpx,.GPX" multiple hidden></label>
+        <label class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>開啟<span class="wide">檔案</span><input id="file" type="file" accept=".csv,.CSV,.gpx,.GPX,.json,.JSON" multiple hidden></label>
         <button id="exportReport" class="primary" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>匯出<span class="wide">報告</span></button>
       </div>
     </div>
@@ -302,7 +327,7 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
       <div class="viewsw" role="group" aria-label="檢視">
         <button type="button" data-v="ride" aria-pressed="false">騎乘</button>
         <button type="button" data-v="eng" aria-pressed="false">工程</button>
-        <!-- 產線 (QC report from the phone App) plugs in here: unhide this button once VIEWS.qc in the script is filled -->
+        <!-- 產線: shown once a QC report (the phone App's 產線快檢, RAW_xxxx_QC.json) is open, or with ?view=qc -->
         <button type="button" data-v="qc" aria-pressed="false" hidden>產線</button>
       </div>
       <button type="button" id="backRide" hidden>← 回到騎乘</button>
@@ -311,14 +336,16 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
       <button type="button" role="tab" id="tab-ride" aria-controls="panel-ride" aria-selected="false" data-aud="ride">這趟</button>
       <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-aud="eng">總覽</button>
       <button type="button" role="tab" id="tab-timeline" aria-controls="panel-timeline" aria-selected="false" data-aud="eng">時間軸與雙踏</button>
-      <button type="button" role="tab" id="tab-battery" aria-controls="panel-battery" aria-selected="false">電池<span class="wide" data-aud="eng">健康</span></button>
-      <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" hidden><span class="wide" data-aud="eng">GPS </span>路線</button>
+      <button type="button" role="tab" id="tab-battery" aria-controls="panel-battery" aria-selected="false" data-aud="ride eng">電池<span class="wide" data-aud="eng">健康</span></button>
+      <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" data-aud="ride eng" hidden><span class="wide" data-aud="eng">GPS </span>路線</button>
+      <button type="button" role="tab" id="tab-qcsum" aria-controls="panel-qcsum" aria-selected="false" data-aud="qc">彙總</button>
+      <button type="button" role="tab" id="tab-qcone" aria-controls="panel-qcone" aria-selected="false" data-aud="qc">單台</button>
     </div>
   </div>
 </header>
 
 <div class="wrap">
-  <div id="drop">把 ToolR 的檔案拖到這裡，或按右上「開啟檔案」<br><b>RAW_xxxx</b>（按一下，全部 CAN 封包）· <b>FST_xxxx</b>（按兩下，FOC 除錯）· 舊版 <b>LOG_ / TRQ_</b> 也能開<br>同一趟的多個檔案可以一起選 / 一起拖進來，會接成一條時間軸<br>手機 App 錄的 <b>RAW_xxxx_GPS.CSV</b>（或其他裝置的 <b>.gpx</b>）一起拖進來，GPS 會對上時間軸並畫出路線</div>
+  <div id="drop">把 ToolR 的檔案拖到這裡，或按右上「開啟檔案」<br><b>RAW_xxxx</b>（按一下，全部 CAN 封包）· <b>FST_xxxx</b>（按兩下，FOC 除錯）· 舊版 <b>LOG_ / TRQ_</b> 也能開<br>同一趟的多個檔案可以一起選 / 一起拖進來，會接成一條時間軸<br>手機 App 產線快檢的報告 <b>RAW_xxxx_QC.json</b>（可以一次選很多台）會開在「產線」檢視<br>手機 App 錄的 <b>RAW_xxxx_GPS.CSV</b>（或其他裝置的 <b>.gpx</b>）一起拖進來，GPS 會對上時間軸並畫出路線</div>
 
   <div id="report" hidden>
     <div class="filemeta" id="fileMeta"></div>
@@ -611,6 +638,34 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
           </section>
         </aside>
       </div>
+    </section>
+
+    <!-- ================= 產線：彙總 (QC reports of the phone App) ================= -->
+    <section id="panel-qcsum" role="tabpanel" aria-labelledby="tab-qcsum" data-aud="qc" hidden style="flex-direction:column;gap:20px">
+      <section class="card" aria-labelledby="qcsumh">
+        <div class="cardhead">
+          <h2 id="qcsumh">快檢彙總</h2>
+          <span class="help" id="qcSumMeta"></span>
+          <span class="grow"></span>
+          <button type="button" id="qcCsv">匯出彙總 CSV</button>
+        </div>
+        <div class="qckpis" id="qcKpis"></div>
+      </section>
+      <section class="card" aria-labelledby="qctoph">
+        <h2 id="qctoph">最常沒過的項目</h2>
+        <div class="qctop" id="qcTop"></div>
+        <span class="help">同一個問題一直出現，通常是線材或配件批次，不是單台。</span>
+      </section>
+      <section class="card" aria-labelledby="qclisth">
+        <div class="cardhead"><h2 id="qclisth">每台結果</h2><span class="help">點一列看「單台」</span></div>
+        <div class="tablewrap"><table class="qctable" id="qcTable"></table></div>
+      </section>
+    </section>
+
+    <!-- ================= 產線：單台 ================= -->
+    <section id="panel-qcone" role="tabpanel" aria-labelledby="tab-qcone" data-aud="qc" hidden style="flex-direction:column;gap:20px">
+      <div id="qcOne"></div>
+      <span class="help">Err 的處理方式和工程檢視「控制器錯誤碼分析」同一張錯誤碼表。「跳到」會切到工程檢視的時間軸，上面有一條「回到產線」。產線檢視沒有騎乘數據、路線、波形、CAN 細節，要看就切到工程。</span>
     </section>
   </div>
 </div>
@@ -3149,10 +3204,11 @@ $("rideMarkList").onclick = (e) => { const b = e.target.closest("[data-rm]"); if
 $("rideToEng").onclick = () => { const c = MC.ride.charts[0], a = c ? c.scales.x.min : S.t0, b = c ? c.scales.x.max : S.t1; toEng("timeline", () => zoomTo(a, b)); };
 
 // ================= tabs =================
-const TABS = ["ride", "overview", "timeline", "battery", "route"];
+const TABS = ["ride", "overview", "timeline", "battery", "route", "qcsum", "qcone"];
 function showTab(name) {
   for (const n of TABS) { $("tab-" + n).setAttribute("aria-selected", n === name ? "true" : "false"); $("panel-" + n).hidden = n !== name; }
   $("panel-battery").style.display = name === "battery" ? "flex" : "";
+  for (const n of ["qcsum", "qcone"]) $("panel-" + n).style.display = name === n ? "flex" : "";
   lastTab[VIEW] = name;
   requestAnimationFrame(() => {
     if (!S) return;
@@ -3180,14 +3236,21 @@ function goTime(a, b) {
 const VIEWS = {
   ride: ["ride", "route", "battery"],
   eng: ["overview", "timeline", "battery", "route"],
-  // 產線 plugs in here: its tabs (e.g. 彙總 / 單台, fed by the phone App's QC report), its cards marked data-aud="qc",
-  // and its button in #viewRow unhidden. While this is null the view does not exist and ?view=qc is ignored.
-  qc: null,
+  // 產線: the phone App's 產線快檢 reports (QC.reports, below), one or many; RAW of the same check makes 「跳到」 work
+  qc: ["qcsum", "qcone"],
 };
+const VIEW_NAME = { ride: "騎乘", eng: "工程", qc: "產線" };
 const VIEW_KEY = "toolrview";
 let VIEW = "", backTo = null;
 const lastTab = {};
 const viewTabs = () => VIEWS[VIEW].filter((n) => !$("tab-" + n).hidden);
+// 產線 exists once a QC report is open, or with ?view=qc; 騎乘 / 工程 need a RAW / LOG file
+const qcWanted = () => new URLSearchParams(location.search).get("view") === "qc";
+function syncViewButtons() {
+  const qc = document.querySelector('#viewRow [data-v="qc"]');
+  qc.hidden = !(QC.reports.length || qcWanted());
+  for (const v of ["ride", "eng"]) document.querySelector(`#viewRow [data-v="${v}"]`).hidden = !S && QC.reports.length > 0;
+}
 // ?view=ride|eng|qc wins; then the phone App's 紀錄 → 分析 (web/analyzer-handoff.js opens /analyzer/?rec=<id>) = 騎乘;
 // then the view used last in this browser; the first time 騎乘
 function initialView() {
@@ -3197,25 +3260,161 @@ function initialView() {
   let s = null; try { s = localStorage.getItem(VIEW_KEY); } catch (e) {}
   return VIEWS[s] ? s : "ride";
 }
-// opt.tab = tab to show; opt.back = { tab, y } shows ← 回到騎乘; opt.save = remember (a switch the user made)
+// opt.tab = tab to show; opt.back = { view, tab, y } shows ← 回到騎乘 / 回到產線; opt.save = remember (a switch the user made)
 function setView(v, opt = {}) {
   if (!VIEWS[v]) return;
   VIEW = v; document.documentElement.dataset.view = v;
   document.querySelectorAll("#viewRow [data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false"));
   backTo = opt.back || null; $("backRide").hidden = !backTo;
-  if (opt.save) try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
-  if (!S) return;
+  if (backTo) $("backRide").textContent = "← 回到" + (VIEW_NAME[backTo.view] || "騎乘");
+  if (opt.save && v !== "qc") try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}   // 產線 opens by itself with its reports
+  if (v === "qc") renderQc();
+  if (!S && !(v === "qc" && QC.reports.length)) return;
   const vis = viewTabs(), want = opt.tab || lastTab[v];
   showTab(vis.includes(want) ? want : vis[0]);
 }
-// 騎乘 → 工程 (看細節 / 在工程看完整時間軸): remembers the rider's tab and scroll for ← 回到騎乘; then() runs once 工程 is laid out
+// 騎乘 / 產線 → 工程 (看細節 / 在工程看完整時間軸 / 跳到 t 秒): remembers the view, its tab and scroll for ← 回到…;
+// then() runs once 工程 is laid out
 function toEng(tab, then) {
-  const back = { tab: viewTabs().find((n) => $("tab-" + n).getAttribute("aria-selected") === "true") || "ride", y: window.scrollY };
+  const back = { view: VIEW, tab: viewTabs().find((n) => $("tab-" + n).getAttribute("aria-selected") === "true") || VIEWS[VIEW][0], y: window.scrollY };
   setView("eng", { tab, back });
   if (then) requestAnimationFrame(() => requestAnimationFrame(then));
 }
 document.querySelectorAll("#viewRow [data-v]").forEach((b) => (b.onclick = () => { if (b.dataset.v !== VIEW) setView(b.dataset.v, { save: true }); }));
-$("backRide").onclick = () => { const b = backTo; if (!b) return; setView("ride", { tab: b.tab }); requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, b.y))); };
+$("backRide").onclick = () => { const b = backTo; if (!b) return; setView(b.view || "ride", { tab: b.tab }); requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, b.y))); };
+// ================= 產線 (QC reports) =================
+// The phone App's 產線快檢 writes one report per check (toolsb_gattc_gatts docs/QC_TEMPLATE.md, format toolr-qc-report):
+// every check item with result / value / limit / the recording second it was seen at, Err codes, parameter differences.
+// 彙總 = many bikes at once, 單台 = one report; 「跳到 t 秒」 needs that check's RAW open (recording.file).
+// window.QC_REPORTS tells the App's hand-over (web/analyzer-handoff.js) that this analyzer takes RAW_xxxx_QC.json.
+const QC = { reports: [], cur: -1 };
+window.QC_REPORTS = QC.reports;
+const QC_RES = { pass: "合格", fail: "不合格", unknown: "無法判斷" };
+const QC_ITEM = { pass: "通過", fail: "不通過", skip: "未測", na: "不適用", unknown: "無法判斷" };
+const QC_ICON = { pass: "✓", fail: "✕", skip: "–", na: "–", unknown: "?" };
+const QC_GROUPS = [["identity", "身分"], ["comm", "通訊"], ["fault", "故障碼"], ["still", "靜止數值"], ["params", "參數"], ["action", "動作檢查"]];
+const qcFailed = (r) => (r.items || []).filter((x) => x.result === "fail" || x.result === "skip" || x.result === "unknown");
+const qcWhen = (iso, day) => { const d = new Date(iso); const hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); return day ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${hm}` : hm; };
+// What did not pass, in short words (the table, the CSV): Err codes by their tag, parameters by address
+function qcReasons(r) {
+  const out = [];
+  for (const x of qcFailed(r)) {
+    if (x.errs && x.errs.length) for (const e of x.errs) out.push(`${e.tag} ${e.name}`);
+    else if (x.id === "params" && r.params && r.params.diffs && r.params.diffs.length) for (const d of r.params.diffs) out.push(`參數 ${d.address} 和範本不同`);
+    else out.push(`${x.label}${x.result === "skip" ? "未測" : x.value ? "：" + x.value : ""}`);
+  }
+  return out;
+}
+// Reports that are a re-test: a later report of the same frame number, or one that says so (retestOf)
+function qcRetest(list) {
+  const seen = new Set(), out = new Set();
+  for (const r of list) { const k = r.frame || ""; if (r.retestOf || (k && seen.has(k))) out.add(r); if (k) seen.add(k); }
+  return out;
+}
+function qcSorted() { return QC.reports.slice().sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt))); }
+// Open QC report files (parsed JSON); returns how many were new
+function addQcReports(list) {
+  let n = 0;
+  for (const r of list) {
+    if (!r || r.format !== "toolr-qc-report" || !Array.isArray(r.items)) continue;
+    const i = QC.reports.findIndex((x) => x.id === r.id);
+    if (i >= 0) QC.reports[i] = r; else { QC.reports.push(r); n++; }
+  }
+  return n;
+}
+// The RAW of this report is the one open (same file name, or the only report with the only RAW open)
+function qcRawOpen(r) {
+  if (!S || S.kind !== "RAW") return false;
+  const f = r.recording && r.recording.file;
+  return f ? S.files.some((x) => x.name === f) : QC.reports.length === 1;
+}
+function qcJump(t) { toEng("timeline", () => zoomTo(Math.max(S.t0, t - 5), t + 10)); }
+function qcErrBlock(e) {
+  const ref = (e.k && e.bit != null && errOf(e.k, e.bit)) || e;   // the analyzer's own table first, the report's copy otherwise
+  const fix = ref.fix && ref.fix.length ? ref.fix : e.fix || [];
+  return `<div class="err ef"><div class="eh"><span class="code">${esc(e.tag || errTag(ref))}</span><span class="nm">${esc(ref.name || e.name || "")}</span></div>` +
+    (fix.length ? `<ol>${fix.map((f) => `<li>${esc(f)}</li>`).join("")}</ol>` : `<span class="help">表上沒有寫處理方式</span>`) + `</div>`;
+}
+function renderQc() {
+  syncViewButtons();
+  const list = qcSorted();
+  const re = qcRetest(list);
+  const days = [...new Set(list.map((r) => qcWhen(r.startedAt, true).slice(0, 10)))];
+  const tpls = [...new Set(list.map((r) => (r.template && r.template.name) || ""))].filter(Boolean);
+  $("qcSumMeta").textContent = list.length ? [days.length === 1 ? days[0] : `${days[0]} – ${days[days.length - 1]}`, tpls.join("、")].filter(Boolean).join(" · ") : "";
+  $("qcCsv").disabled = !list.length;
+  const pass = list.filter((r) => r.result === "pass").length;
+  const bikes = new Set(list.map((r) => r.frame || r.id)).size;
+  $("qcKpis").innerHTML = !list.length ? "" : [["檢查次數", list.length, `${bikes} 台`], ["合格", pass, ""], ["不合格", list.filter((r) => r.result === "fail").length, list.some((r) => r.result === "unknown") ? `無法判斷 ${list.filter((r) => r.result === "unknown").length}` : ""],
+    ["合格率", list.length ? Math.round((pass / list.length) * 100) + " %" : "—", re.size ? `含重測 ${re.size} 次` : ""]]
+    .map(([k, v, s]) => `<div class="kpi"><span class="kl">${esc(k)}</span><span class="kv">${esc(v)}</span><span class="ks">${esc(s)}</span></div>`).join("");
+  // most common reasons, counted once per report
+  const count = new Map();
+  for (const r of list) for (const why of new Set(qcReasons(r))) count.set(why, (count.get(why) || 0) + 1);
+  const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  $("qcTop").innerHTML = top.length ? top.map(([why, n]) => `<div><span class="tag">${/^Err|Fault|Warning/.test(why) ? "故障碼" : /^參數/.test(why) ? "參數" : "項目"}</span><span>${esc(why)}</span><b>${n} 台</b></div>`).join("")
+    : `<span class="help">${list.length ? "全部合格" : "還沒有快檢報告"}</span>`;
+  $("qcTable").innerHTML = !list.length ? "" : `<thead><tr><th>時間</th><th>車架號</th><th>結果</th><th>沒過的項目</th><th>範本</th></tr></thead><tbody>` +
+    list.map((r) => `<tr data-i="${QC.reports.indexOf(r)}" tabindex="0"><td>${esc(qcWhen(r.startedAt, days.length > 1))}</td><td class="mono">${esc(r.frame || "（沒填）")}</td>` +
+      `<td class="${esc(r.result)}">${esc(QC_RES[r.result] || r.result)}</td><td class="wrap">${esc([re.has(r) ? "重測" : "", ...qcReasons(r)].filter(Boolean).join("、"))}</td>` +
+      `<td>${esc((r.template && r.template.name) || "")}${r.template && r.template.sample ? "（示範）" : ""}</td></tr>`).join("") + `</tbody>`;
+  $("qcTable").querySelectorAll("tr[data-i]").forEach((tr) => {
+    const open = () => { QC.cur = +tr.dataset.i; renderQcOne(); showTab("qcone"); window.scrollTo(0, 0); };
+    tr.onclick = open;
+    tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+  });
+  if (!(QC.cur >= 0 && QC.cur < QC.reports.length)) QC.cur = list.length ? QC.reports.indexOf(list[list.length - 1]) : -1;
+  renderQcOne();
+}
+function renderQcOne() {
+  const r = QC.reports[QC.cur], box = $("qcOne");
+  if (!r) { box.innerHTML = `<p class="help qcempty">還沒有快檢報告。用右上「開啟檔案」選 RAW_xxxx_QC.json（可以一次選很多台）；手機 App 的快檢結果按「在分析頁開啟」也會開到這裡。</p>`; return; }
+  const raw = qcRawOpen(r), re = qcRetest(qcSorted()).has(r);
+  const b = r.bike || {}, tb = r.toolb || {};
+  const ident = [b.sig && `機種 ${b.sig}`, b.firmware, b.sn && `序號 ${b.sn}`, tb.fw && `ToolB ${tb.fw}`, r.operator && `作業員 ${r.operator}`,
+    r.template && `範本 ${r.template.name}${r.template.sample ? "（示範）" : ""}`].filter(Boolean).join(" · ");
+  const jump = (x) => (x.t != null && isFinite(x.t) ? (raw ? `<button type="button" data-t="${x.t}">跳到 ${fx(x.t, 1)} s</button>` : `<span class="help">${fx(x.t, 1)} s</span>`) : "");
+  const row = (x) => `<div class="qcck"><span class="ic ${esc(x.result)}" aria-label="${esc(QC_ITEM[x.result] || x.result)}">${QC_ICON[x.result] || ""}</span>` +
+    `<span class="nm">${esc(x.label)}${x.note ? `<small>${esc(x.note)}</small>` : ""}${x.carried ? "<small>上次已通過（重測沿用）</small>" : ""}</span>` +
+    `<span class="v">${esc(x.result === "skip" ? "未測" : x.value || "")}${x.limit && x.result !== "na" ? `<small>${esc(x.limit)}</small>` : ""}</span>${jump(x)}</div>`;
+  const failed = qcFailed(r);
+  let h = `<div class="qcres ${r.result === "pass" ? "ok" : r.result === "fail" ? "ng" : "unk"}"><b>${esc(QC_RES[r.result] || r.result)}</b>` +
+    `<span>${esc([r.frame || "沒填車架號", qcWhen(r.startedAt, true), r.durationSec != null ? `用時 ${Math.floor(r.durationSec / 60)}:${String(r.durationSec % 60).padStart(2, "0")}` : "", re ? "重測" : ""].filter(Boolean).join(" · "))}</span></div>`;
+  h += `<p class="help" style="margin:8px 2px 0">${esc(ident)}</p>`;
+  if (!raw) h += `<p class="help" style="margin:4px 2px 0">${S ? "目前開的 RAW 不是這一台的錄製" : "沒有開這次的 RAW 錄製"}（${esc((r.recording && r.recording.file) || "報告沒有錄製")}），「跳到」不能用；把 RAW 和報告一起開就可以。</p>`;
+  if (failed.length) {
+    h += `<section class="card" style="margin-top:14px"><h2>沒過的項目</h2>`;
+    for (const x of failed) {
+      h += row(x);
+      if (x.errs && x.errs.length) h += `<div class="errs">${x.errs.map(qcErrBlock).join("")}</div>`;
+    }
+    h += `</section>`;
+  }
+  if (r.params && r.params.diffs && r.params.diffs.length) {
+    h += `<section class="card" style="margin-top:14px"><h2>參數和範本不同 ${r.params.diffs.length} 項</h2><div class="tablewrap"><table><thead><tr><th>位址</th><th>名稱</th><th>車上</th><th>範本</th></tr></thead><tbody>` +
+      r.params.diffs.map((d) => `<tr><td class="mono">${esc(d.address)}</td><td>${esc(d.name || "")}</td><td class="mono">${d.bike == null ? "讀不到" : esc(d.bike)}</td><td class="mono">${esc(d.template)}</td></tr>`).join("") +
+      `</tbody></table></div><span class="help">比了 ${esc(r.params.compared)} 項，${esc(r.params.same)} 項相同</span></section>`;
+  }
+  h += `<section class="card" style="margin-top:14px"><h2>全部項目</h2>`;
+  for (const [g, name] of QC_GROUPS) {
+    const its = r.items.filter((x) => x.group === g);
+    if (its.length) h += `<div class="qcgrp">${esc(name)}</div>` + its.map(row).join("");
+  }
+  h += `</section>`;
+  box.innerHTML = h;
+  box.querySelectorAll("button[data-t]").forEach((bt) => (bt.onclick = () => qcJump(+bt.dataset.t)));
+}
+$("qcCsv").onclick = () => {
+  const list = qcSorted(), re = qcRetest(list);
+  const L = ["時間,車架號,結果,重測,沒過的項目,範本,機種,控制器韌體,序號,ToolB,作業員,錄製,報告 id"];
+  for (const r of list) {
+    const b = r.bike || {};
+    L.push([qcWhen(r.startedAt, true), r.frame || "", QC_RES[r.result] || r.result, re.has(r) ? "重測" : "", qcReasons(r).join(" / "), (r.template && r.template.name) || "",
+      b.sig || "", b.firmware || "", b.sn || "", (r.toolb && r.toolb.fw) || "", r.operator || "", (r.recording && r.recording.file) || "", r.id].map(q).join(","));
+  }
+  download(`QC_彙總_${qcWhen(list[0].startedAt, true).slice(0, 10)}.csv`, L.join("\r\n") + "\r\n");
+};
+syncViewButtons();
 setView(initialView());
 
 // ================= exports =================
@@ -3302,9 +3501,28 @@ function deriveCan() {
   }
 }
 const parseGps = (f) => (/\.gpx$/i.test(f.name) ? parseGpx(f.text, f.name) : parseGpsCsv(f.text, f.name));
+// QC report files (*.json from the phone App's 產線快檢): opened into the 產線 view, with or without their RAW
+async function loadQcFiles(js) {
+  const out = [];
+  for (const f of js) {
+    try { out.push(JSON.parse((await f.text()).replace(/^\uFEFF/, ""))); } catch (e) { alert(`${f.name}：不是 JSON`); }
+  }
+  const ok = out.filter((r) => r && r.format === "toolr-qc-report");
+  if (out.length > ok.length) alert(`${out.length - ok.length} 個 .json 不是快檢報告（format 應為 toolr-qc-report），沒有開啟`);
+  return addQcReports(ok) + ok.length;
+}
 async function loadFiles(fl) {
+  fl = Array.from(fl);   // a FileList is emptied when the input is reset, which happens before the await below
+  const js = fl.filter((f) => /\.json$/i.test(f.name));
+  const qcN = js.length ? await loadQcFiles(js) : 0;
   const mk = Array.from(fl).filter((f) => /_marks\.csv$/i.test(f.name));
-  fl = Array.from(fl).filter((f) => !/_marks\.csv$/i.test(f.name));
+  fl = Array.from(fl).filter((f) => !/_marks\.csv$/i.test(f.name) && !/\.json$/i.test(f.name));
+  if (!fl.length && qcN) {   // reports alone: the 產線 view (with the RAW already open, if any)
+    $("drop").hidden = true; $("report").hidden = false; $("tabs").hidden = false; $("viewRow").hidden = false;
+    if (!S) $("fileinfo").innerHTML = `<span class="name">快檢報告 ${QC.reports.length} 份</span>`;
+    setView("qc", { tab: QC.reports.length > 1 ? "qcsum" : "qcone" });
+    return;
+  }
   if (!fl.length) { if (S && S.sig.trqN && !STD) for (const f of mk) importMarks(await f.text()); return; }
   const texts = await Promise.all(fl.map(async (f) => ({ text: await f.text(), name: f.name })));
   const gpsT = texts.filter((f) => isGpsName(f.name) || isGpsText(f.text)), canT = texts.filter((f) => !gpsT.includes(f));
@@ -3331,6 +3549,9 @@ async function loadFiles(fl) {
   S.lanes = loadLanes();
   showTab(VIEWS[VIEW][0]);   // a new file opens on the first tab of the view (工程: 總覽, as before)
   refreshAll(false);
+  // opened together with its QC report (the App's 在分析頁開啟, or picked together): the 產線 view on that bike
+  if (qcN) setView("qc", { tab: QC.reports.length > 1 ? "qcsum" : "qcone" });
+  else if (VIEW === "qc") renderQc();
   if (S.sig.trqN && !STD) for (const f of mk) importMarks(await f.text());
 }
 renderBits(); renderErrRef();

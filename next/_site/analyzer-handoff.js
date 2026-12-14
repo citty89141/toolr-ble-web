@@ -29,9 +29,13 @@
   // it has attachGps) gets the CSV, which puts the route on the timeline; the .gpx is the same points. An older analyzer
   // would refuse to merge it with the RAW files, so it gets the RAW files only.
   const gps = typeof window.attachGps === "function";
+  // 產線快檢: the check's report (RAW_xxxx_QC.json) goes along to an analyzer with the 產線 view (tool_r claude/analyzer-views:
+  // window.QC_REPORTS), which then opens on it; an older analyzer gets the CSV only
+  const qc = typeof window.QC_REPORTS === "object";
   for (const f of rec?.csv || []) {
     const c = await get("csv", f.name);
     if (c && ((c.part ?? 0) >= 0 || (gps && /_GPS\.CSV$/i.test(c.name)))) files.push({ part: c.part ?? 0, file: new File([c.data], c.name, { type: "text/csv" }) });
+    else if (c && qc && /_QC\.json$/i.test(c.name)) files.push({ part: -2, file: new File([c.data], c.name, { type: "application/json" }) });
   }
   db.close();
   if (!files.some((f) => f.part >= 0)) return alert(`找不到錄製 #${rec?.rec ?? id} 的 CSV，可能已經刪除。`);
