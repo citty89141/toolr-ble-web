@@ -1,6 +1,29 @@
 // Injected into the analyzer page of the integrated ToolR site by web/build_site.mjs.
 // /analyzer/?rec=<id> opens recording <id> of the recorder (/rec/). Same origin, so its RAW_xxxx.CSV files are read
 // straight from the recorder's IndexedDB (app/js/store.js: database "toolr-ble-2", stores "recs" and "csv"); nothing is copied or uploaded.
+// 個人使用者 (2026-12-14): the analysis is 騎乘 only. No 騎乘 / 工程 switch, no button that leads to 工程, and an address
+// with ?view=eng lands on 騎乘 too. Who is signed in is read from what the App keeps on this phone (same origin; the
+// same check as web/home-roles.js readMember, and a role nobody knows counts as an 個人使用者, the least). This only
+// decides what is shown: the files are the person's own recordings, already on this phone.
+(() => {
+  let m = null;
+  try {
+    const s = JSON.parse(localStorage.getItem("toolr-auth-session")), c = JSON.parse(localStorage.getItem("toolr-auth-member"));
+    const uid = s?.user?.id;
+    if (uid && c?.member?.id && c.member.status === "active" && (c.uid ? c.uid === uid
+      : !!c.member.email && String(c.member.email).trim().toLowerCase() === String(s.user.email || "").trim().toLowerCase())) m = c.member;
+  } catch { /* nobody signed in */ }
+  if (!m || ["admin", "endex", "customer"].includes(m.role)) return;
+  if (typeof window.setView !== "function") return;   // an analyzer older than the views: nothing to lock
+  const css = document.createElement("style");
+  css.textContent = "#viewRow, #backRide, #rideToEng, #rideDetail { display: none !important; }";
+  document.head.append(css);
+  const setView = window.setView;
+  window.setView = (v, opt) => (v === "ride" ? setView(v, opt) : setView("ride"));
+  window.toEng = () => {};
+  setView("ride");
+})();
+
 (async () => {
   const id = Number(new URLSearchParams(location.search).get("rec"));
   if (!id) return;
