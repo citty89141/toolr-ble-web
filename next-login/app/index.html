@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#425563">
 <title>ToolR 工具</title>
-  <script type="module" crossorigin src="./assets/index-BF3n2E5w.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-yy3iCTk4.css">
+  <script type="module" crossorigin src="./assets/index-Dr8iBvLd.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BlKzMx4L.css">
 </head>
 <body>
 <header>
@@ -113,7 +113,8 @@
       <span id="cloudRowText">還沒設定雲端上傳</span>
       <b>雲端設定 ›</b>
     </button>
-    <p data-set="rider" class="notice">錄製只存在這支手機的瀏覽器裡，不會上傳到任何地方。清除瀏覽器資料、刪掉瀏覽器或換手機，錄製就沒有了。想保留的那一趟，請按「檔案」把檔案下載下來。</p>
+    <p data-set="rider" id="localNote" class="notice">錄製只存在這支手機的瀏覽器裡，不會上傳到任何地方。清除瀏覽器資料、刪掉瀏覽器或換手機，錄製就沒有了。想保留的那一趟，請按「檔案」把檔案下載下來。</p>
+    <p id="cloudNote" class="notice" hidden></p>
     <p id="recsEmpty" class="muted a-note">還沒有錄製。到「儀表板」連接模組後按紅色按鈕開始。</p>
     <div id="store" class="store">
       <div class="storebar" aria-hidden="true"><span id="storeFill"></span></div>
@@ -124,6 +125,12 @@
       <span id="storeNote" class="fmeta"></span>
     </div>
     <ul id="recs" class="rides"></ul>
+    <section id="cloudOther" class="cloud-other" hidden>
+      <h3 id="cloudOtherTitle"></h3>
+      <p id="cloudOtherNote" class="muted a-note" hidden></p>
+      <p id="cloudOtherState" class="muted a-note" hidden></p>
+      <ul id="cloudOtherList" class="rides"></ul>
+    </section>
   </div>
 
   <!-- ===== 設定：感受 / 參數 ===== -->
