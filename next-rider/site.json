@@ -1,0 +1,31 @@
+{
+  "built": "2026-12-14T17:03:30.607Z",
+  "edition": "rider",
+  "tools": {
+    "app": {
+      "name": "Endex App（儀表板、紀錄、感受、韌體更新）",
+      "path": "app/",
+      "repo": "toolsb_gattc_gatts app/（騎乘版）",
+      "commit": "017c71f"
+    },
+    "analyzer": {
+      "name": "分析",
+      "path": "analyzer/",
+      "repo": "tool_r tools/toolr_analyzer.html（std）",
+      "commit": "2f82f53",
+      "version": "V1.14"
+    },
+    "ota": {
+      "name": "ToolB 韌體更新",
+      "path": "ota/",
+      "repo": "toolsb_gattc_gatts ble_ota.html",
+      "commit": "017c71f",
+      "version": "最新韌體 1.1.10",
+      "firmware": [
+        "1.1.10",
+        "1.1.9",
+        "1.1.7"
+      ]
+    }
+  }
+}
