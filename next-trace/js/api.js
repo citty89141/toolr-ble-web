@@ -4,7 +4,7 @@
 //                                 admin lists seen working as admin. Not yet tried: approving a member,
 //                                 a customer account, sending a report)
 // Functions here are the same in both modes.
-import { isDemoMode, buildVehicleView, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin, canDeleteRecording, issueReplyPatch, plainError } from './logic.js';
+import { isDemoMode, buildVehicleView, pickBatch, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin, canDeleteRecording, issueReplyPatch, plainError } from './logic.js';
 import { planMemberChange, explainMemberError } from './admin-logic.js';
 import { createDemoImpl } from './api-demo.js';
 
@@ -135,12 +135,28 @@ export async function createApi(opts) {
     approveMember: (id, { role, customer_scope }) => api_.changeMember(id, { role, status: 'active', ...(role === 'customer' ? { customer_scope } : role === 'individual' ? { customer_scope: [] } : {}) }),
     rejectMember: (id) => api_.changeMember(id, { status: 'rejected' }),
 
-    /** Everything the history page needs, or null when the serial is not found. */
-    async getVehicle(serial) {
+    /**
+     * The serial a vehicle is filed under, for a serial that is in no shipment: the one the controller itself
+     * reports may differ from the label (units.device_sn). null when nobody registered it.
+     */
+    async labelOfDevice(serial) {
+      const sn = normalizeSerial(serial);
+      return sn ? (await impl.findUnit({ deviceSn: sn }))?.label_sn ?? null : null;
+    },
+    /**
+     * Everything the history page needs, or null when the serial is not found.
+     * componentId: the batch the person chose. When the serial is in several shipments and nothing says which one,
+     * resolves to { choose: [lookup_serial rows], serial } instead.
+     */
+    async getVehicle(serial, { componentId = null } = {}) {
       const sn = normalizeSerial(serial);
       const rows = await impl.lookupSerial(sn);
-      const row = rows[0];
-      if (!row) return null;
+      if (!rows.length) return null;
+      const unit = await impl.findUnit({ labelSn: sn });
+      const { row, candidates } = pickBatch(rows, { componentId, unit });
+      if (!row) return { serial: sn, choose: candidates };
+      // The recordings are an extra: when they cannot be read the rest of the page still shows.
+      const ridesOf = impl.listRecordingsOf([...new Set([sn, unit?.device_sn].filter(Boolean))]).catch(() => null);
       const member = await impl.getMember();
       const isStaff = isStaffMember(member);
       const [batch, models, releases, knownIssues, modelIssues] = await Promise.all([
@@ -154,7 +170,7 @@ export async function createApi(opts) {
       const ctrl = batch?.components.find((c) => c.id === row.component_id);
       const sig = ctrl?.sig ? await impl.lookupSig(ctrl.sig) : null;
       return buildVehicleView({
-        serial: sn, row, batch, info, sig, releases, knownIssues, isStaff,
+        serial: sn, row, batch, info, sig, releases, knownIssues, isStaff, candidates, unit, rides: await ridesOf,
         vehicleIssues: modelIssues.filter((i) => i.target_sn === sn),
         batchIssues: modelIssues.filter((i) => issueInBatch(i, row)),
       });

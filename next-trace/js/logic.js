@@ -48,6 +48,21 @@ export function rowContainsSerial(row, sn) {
   return snInRange(sn, row.sn_start, end);
 }
 
+/**
+ * Which batch is this serial from? Serial ranges of different shipments can overlap, so one serial may match
+ * several controller rows; taking the first one would show another vehicle's customer, warranty and firmware.
+ * rows: lookup_serial rows. componentId: the batch the person picked. unit: the units row of this serial, if any
+ * (a registered vehicle says which batch it belongs to).
+ * -> { row } when it is certain, { row: null, candidates } when the person has to choose, { row: null, candidates: [] }
+ *    when nothing matches.
+ */
+export function pickBatch(rows, { componentId = null, unit = null } = {}) {
+  const list = rows || [];
+  const by = (id) => (id ? list.find((r) => r.component_id === id) : null);
+  const row = by(componentId) || by(unit?.component_id) || (list.length === 1 ? list[0] : null);
+  return row ? { row, candidates: list } : { row: null, candidates: list };
+}
+
 // ---- warranty ----------------------------------------------------------------
 function parseYmd(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s ?? ''));
@@ -287,6 +302,17 @@ export function groupRecordings(rows, { staff = false } = {}) {
   }));
 }
 
+/**
+ * The recordings to show on one vehicle's page, newest first. rows: list_recordings rows already narrowed to this
+ * controller. Customers: only their company's rows (second lock, as in groupRecordings).
+ * -> { rows, lastFw } ; lastFw = { version, at } of the newest recording that says which firmware was on the vehicle.
+ */
+export function vehicleRides(rows, { staff = false } = {}) {
+  const list = (rows || []).filter((r) => staff || r.group_kind === 'customer').sort(newestFirst);
+  const withFw = list.find((r) => r.fw_version);
+  return { rows: list, lastFw: withFw ? { version: withFw.fw_version, at: withFw.started_at || null } : null };
+}
+
 // ---- errors shown to people --------------------------------------------------
 const HAS_CJK = /[㐀-鿿]/;
 /**
@@ -344,7 +370,8 @@ export const PART_LABEL = { Battery: '電池', Motor: '馬達', Sensor: '感測�
 /**
  * Put the raw rows together for the history page.
  * in: { serial, row (lookup_serial row), batch {shipment, components}, info (vehicle_model_info row),
- *       sig, releases, knownIssues, vehicleIssues, batchIssues, isStaff, today }
+ *       sig, releases, knownIssues, vehicleIssues, batchIssues, isStaff, today,
+ *       candidates (every row with this serial), unit (units row or null), rides (recording rows, null = failed) }
  */
 export function buildVehicleView(i) {
   const { row, batch, isStaff } = i;
@@ -385,5 +412,10 @@ export function buildVehicleView(i) {
     version: { state, latest, fixes },
     reports: i.vehicleIssues || [],
     batchIssueCount: (i.batchIssues || []).length,
+    componentId: row.component_id,
+    // more than one shipment has this serial: the page says so and offers the others
+    sharedSerial: (i.candidates || []).length > 1,
+    deviceSn: i.unit?.device_sn && i.unit.device_sn !== i.serial ? i.unit.device_sn : null,
+    rides: i.rides ? vehicleRides(i.rides, { staff: isStaff }) : null,   // null: not loaded (the page says so)
   };
 }

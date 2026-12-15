@@ -4,7 +4,8 @@
 // Before submitting, known issues for model + error code are checked.
 import { h, add, card, note, facts, clear, downloadLinks } from './ui.js';
 import { codeLabel, codesFor, NO_CODE, CATEGORIES } from './codes.js';
-import { familyOf, parseConnectedParams, parseLinks, decideBeforeSubmit, normalizeSerial, plainError } from './logic.js';
+import { familyOf, parseConnectedParams, parseLinks, decideBeforeSubmit, normalizeSerial, plainError, pickBatch } from './logic.js';
+import { chooseBatchCard } from './page-vehicle.js';
 
 export async function reportPage(ctx, route) {
   const { api } = ctx;
@@ -12,6 +13,7 @@ export async function reportPage(ctx, route) {
   const root = h('div', { class: 'stack' });
   const conn = parseConnectedParams(location.search, route.query);
   const prefillSn = normalizeSerial(route.query.get('for') || '');
+  const chosen = route.query.get('c') || null;   // the batch, when the serial alone is not enough
 
   // ---- who is this vehicle? (connected entry) ----
   let known = null; // { customer, model, shipDate, line, sn, fw, codes }
@@ -19,7 +21,12 @@ export async function reportPage(ctx, route) {
   if (conn) {
     const rows = conn.sn ? await api.lookupSerial(conn.sn) : [];
     const sig = conn.sig ? await api.lookupSig(conn.sig) : null;
-    const r = rows[0];
+    const r = pickBatch(rows, { componentId: chosen }).row;
+    if (!r && rows.length) {
+      // keep everything the App passed along, add the batch the person picks
+      const q = new URLSearchParams({ sn: conn.sn, fw: conn.fw, sig: conn.sig, codes: conn.codes.join(',') });
+      return chooseBatchCard(conn.sn, rows, (x) => `#/report?${q}&c=${encodeURIComponent(x.component_id)}`);
+    }
     if (r) {
       const info = models.find((m) => m.customer === r.customer && m.vehicle_model === r.vehicle_model);
       known = { customer: r.customer, model: r.vehicle_model, shipDate: r.ship_date, line: familyOf(info, sig).line, sn: conn.sn, fw: conn.fw, codes: conn.codes };
@@ -72,7 +79,12 @@ export async function reportPage(ctx, route) {
       const s = normalizeSerial(sn.value);
       snHint.textContent = '';
       if (!s) return;
-      const r = (await api.lookupSerial(s))[0];
+      const rows = await api.lookupSerial(s);
+      const r = pickBatch(rows, { componentId: s === prefillSn ? chosen : null }).row;
+      if (!r && rows.length) {
+        snHint.textContent = `這個序號在 ${rows.length} 批出貨裡都有（${rows.map((x) => `${x.vehicle_model}，出貨 ${x.ship_date}`).join('；')}），請自己選車型。`;
+        return;
+      }
       if (!r) { snHint.textContent = '查不到這個序號，仍可繼續回報，序號會照你輸入的記錄。'; return; }
       const i = models.findIndex((m) => m.customer === r.customer && m.vehicle_model === r.vehicle_model);
       if (i >= 0) { modelSel.value = String(i); fillCodes(); }

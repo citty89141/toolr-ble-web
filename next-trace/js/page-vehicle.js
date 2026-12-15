@@ -1,13 +1,17 @@
 // #/v/<serial>  這台車的履歷頁.
-import { h, card, note, facts, pill, downloadLinks, badge, extLink } from './ui.js';
-import { LINE_LABEL, isStaffMember } from './logic.js';
+import { h, card, note, facts, pill, downloadLinks, badge, extLink, fmtDateTime } from './ui.js';
+import { LINE_LABEL, isStaffMember, fmtDuration } from './logic.js';
+
+const RIDES_SHOWN = 10;
+const vehicleHref = (sn, componentId) => `#/v/${encodeURIComponent(sn)}${componentId ? `?c=${encodeURIComponent(componentId)}` : ''}`;
 
 export async function vehiclePage(ctx, route) {
   const sn = route.parts[1] || '';
-  const v = await ctx.api.getVehicle(sn);
+  const v = await ctx.api.getVehicle(sn, { componentId: route.query?.get('c') || null });
   if (!v) {
     return card('找不到這台車', h('p', {}, `查不到序號「${sn}」。`), h('p', {}, h('a', { class: 'btn', href: '#/' }, '回到查車')));
   }
+  if (v.choose) return chooseBatchCard(v.serial, v.choose, (r) => vehicleHref(v.serial, r.component_id));
   const staff = isStaffMember(ctx.member);
   return h('div', { class: 'stack' },
     statusCard(v),
@@ -15,9 +19,39 @@ export async function vehiclePage(ctx, route) {
     versionCard(v),
     issuesCard(v),
     staff ? internalCard(v) : null,
-    card('實車資料', pill('之後提供'),
-      h('p', { class: 'muted' }, '產線快檢結果、車上實際的韌體版本、騎乘錄製，之後會顯示在這裡。')),
+    ridesCard(v),
   );
+}
+
+/** One serial, several shipments: the person says which one. hrefOf(row) -> where a choice leads. */
+export function chooseBatchCard(serial, rows, hrefOf) {
+  return card('這個序號在好幾批出貨裡都有',
+    h('p', {}, `序號「${serial}」對到 ${rows.length} 批，光看序號分不出是哪一台。請照車型和出貨日期選一批：`),
+    h('ul', { class: 'list' }, rows.map((r) => h('li', {}, h('a', { class: 'row', href: hrefOf(r), 'data-component': r.component_id },
+      h('span', { class: 'row-main' }, h('strong', {}, r.vehicle_model || '（車型未填）'),
+        h('small', {}, [r.customer, `出貨 ${r.ship_date || '日期未填'}`, r.model].filter(Boolean).join('　'))))))),
+    h('p', { class: 'muted' }, '不確定的話，請把控制器貼紙和車子的照片給 Endex 確認。'));
+}
+
+/** What the vehicle itself reported: the ride recordings uploaded from the ToolR App (a list, not the files). */
+function ridesCard(v) {
+  if (!v.rides) return card('實車資料', note('騎乘錄製沒有載入成功，請稍後重新整理。', 'warn'));
+  const { rows, lastFw } = v.rides;
+  if (!rows.length) {
+    return card('實車資料', h('p', { class: 'muted' }, '還沒有這個序號的騎乘錄製。'),
+      h('p', { class: 'muted' }, '先前出貨的車，控制器裡的序號可能和貼紙不同，錄製要在「錄製紀錄」裡找。'));
+  }
+  const more = rows.length - RIDES_SHOWN;
+  return card('實車資料',
+    v.sharedSerial ? note('這個序號在好幾批出貨裡都有，下面的錄製不一定是這一台。', 'warn') : null,
+    facts([['車上的韌體', lastFw ? `${lastFw.version}${lastFw.at ? `（${fmtDateTime(lastFw.at)} 錄製時）` : ''}` : null],
+      ['控制器裡的序號', v.deviceSn]]),
+    h('h3', {}, `騎乘錄製（${rows.length >= 200 ? '最近 200' : rows.length} 筆）`),
+    h('ul', { class: 'list plain' }, rows.slice(0, RIDES_SHOWN).map((r) => h('li', { class: 'ride', 'data-id': r.id },
+      h('strong', {}, fmtDateTime(r.started_at) || '開始時間不明'), '　',
+      h('span', { class: 'muted' }, [fmtDuration(r.duration_s), r.fw_version, r.uploader_label].filter(Boolean).join('　'))))),
+    more > 0 ? h('p', { class: 'muted' }, `還有 ${more} 筆較早的，在「錄製紀錄」可以看到。`) : null,
+    h('p', {}, h('a', { href: '#/recordings' }, '到錄製紀錄')));
 }
 
 function warrantyText(w, months) {
@@ -31,6 +65,7 @@ function statusCard(v) {
     h('p', { class: 'strong' }, v.vehicleModel),
     h('p', { class: 'muted' }, `${v.customer}　|　出貨 ${v.shipDate}`),
     h('p', {}, pill(warrantyText(v.warranty, v.warrantyMonths), v.warranty.state === 'in' ? 'good' : v.warranty.state === 'expired' ? 'warn' : '')),
+    v.sharedSerial ? h('p', { class: 'muted' }, '別批出貨也有這個序號。', h('a', { href: vehicleHref(v.serial) }, '看有哪幾批')) : null,
   );
 }
 
@@ -94,7 +129,7 @@ function issuesCard(v) {
         h('span', { class: 'row-main' }, h('strong', {}, i.issue_phenomenon || i.category || '（未填寫）')), badge(i.status)))))
       : h('p', { class: 'muted' }, '這台車還沒有人回報過問題。'),
     h('p', { class: 'muted' }, `同一批（${v.vehicleModel}）共有 ${v.batchIssueCount} 筆回報。`),
-    h('a', { class: 'btn primary block', href: `#/report?for=${encodeURIComponent(v.serial)}` }, '回報這台車的問題'),
+    h('a', { class: 'btn primary block', href: `#/report?for=${encodeURIComponent(v.serial)}${v.sharedSerial ? `&c=${encodeURIComponent(v.componentId)}` : ''}` }, '回報這台車的問題'),
   );
 }
 

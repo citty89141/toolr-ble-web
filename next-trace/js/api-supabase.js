@@ -146,6 +146,16 @@ export async function createSupabaseImpl({ config, storage, loc, history, create
       }
       return out;
     },
+    // The recordings of one vehicle: the same function, narrowed to its controller serial(s).
+    async listRecordingsOf(serials) {
+      if (!serials.length) return [];
+      return must(await sb.rpc('list_recordings').in('controller_sn', serials).order('started_at', { ascending: false, nullsFirst: false }).limit(200)) || [];
+    },
+    // public.units: one registered vehicle, by the label serial or by the serial the controller reports.
+    async findUnit({ labelSn = null, deviceSn = null }) {
+      const [col, v] = labelSn ? ['label_sn', labelSn] : ['device_sn', deviceSn];
+      return must(await sb.from('units').select('label_sn, device_sn, component_id').eq(col, v).maybeSingle());
+    },
     // Resolves to the deleted row's id, or null when nothing was deleted (RLS hides it / not allowed).
     // Only the index row goes; the Drive file is not touched.
     async deleteRecording(id) {

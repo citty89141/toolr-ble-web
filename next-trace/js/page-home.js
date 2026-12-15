@@ -30,6 +30,9 @@ export async function homePage(ctx) {
     try {
       const rows = await api.lookupSerial(sn);
       if (rows.length) { ctx.go(`#/v/${encodeURIComponent(sn)}`); return; }
+      // not a label serial: maybe the one the controller itself reports (a registered vehicle)
+      const label = await api.labelOfDevice(sn);
+      if (label) { ctx.go(`#/v/${encodeURIComponent(label)}`); return; }
       clear(result).append(notFound(sn));
     } catch (err) {
       clear(result).append(note(`查詢失敗：${plainError(err)}`, 'warn'));

@@ -63,6 +63,8 @@ export function createDemoStore() {
     { id: 's3', ship_date: '2025-03-02', customer: 'B 電動', vehicle_model: 'BX-1000 貨運', po_no: 'PO-B-2503', version: 'V1' },
     { id: 's4', ship_date: '2026-09-15', customer: 'B 電動', vehicle_model: 'BX-S2 都會', po_no: 'PO-B-2609', version: 'V1' },
     { id: 's5', ship_date: '2026-01-12', customer: 'C 自行車', vehicle_model: 'CX-9 通勤', po_no: 'PO-C-2601', version: 'V1' },
+    // its controller serials overlap those of s3 (20250302-021 to -030 are in both), as happens with real shipments
+    { id: 's6', ship_date: '2025-03-20', customer: 'C 自行車', vehicle_model: 'CX-9 通勤', po_no: 'PO-C-2503', version: 'V1' },
   ];
   const shipment_internal = [
     { shipment_id: 's1', note: '第一批，客戶要求加貼序號標籤' },
@@ -80,6 +82,12 @@ export function createDemoStore() {
       ctrl: { model: 'CTL-S400', range: ['260915001', '260915025'], hw: 'ENEBDV04-R1', fw: 'SC1.0.0', param: 'P1.0', sig: 'ENEBDV04', line: 'schaca' } }),
     ...batch('s5', { warranty: 24, battery: 'BAT-36V10', batRange: ['B2601-0001', 'B2601-0010'], motor: 'MOT-250H', motRange: ['M260101', 'M260110'], sensor: 'SEN-T1', senRange: ['T0112-001', 'T0112-010'], display: 'DSP-LCD3', disRange: ['D0112-001', 'D0112-010'],
       ctrl: { model: 'CTL-X', range: ['260112001', '260112010'], hw: '舊版', fw: 'UC1.1.0', param: 'P1.0' } }),
+    ...batch('s6', { warranty: 24, battery: 'BAT-36V10', batRange: ['B2503-C0001', 'B2503-C0010'], motor: 'MOT-250H', motRange: ['M250351', 'M250360'], sensor: 'SEN-T1', senRange: ['T0320-001', 'T0320-010'], display: 'DSP-LCD3', disRange: ['D0320-001', 'D0320-010'],
+      ctrl: { model: 'CTL-X', range: ['20250302-021', '20250302-060'], hw: 'ENEBDV01-R2', fw: 'UC1.1.0', param: 'P1.0', sig: 'ENEBDV01', line: 'uart' } }),
+  ];
+  // Vehicles somebody registered (public.units): this controller reports another serial than its label.
+  const units = [
+    { label_sn: '260625012', device_sn: 'PTPI260600000012', link_method: 'manual', component_id: 'c-s2-0', shipment_id: 's2' },
   ];
   // Controller rows: ids are c-<shipment>-0. Full factory firmware link + note are staff-only.
   const component_internal = [
@@ -167,7 +175,7 @@ export function createDemoStore() {
   ];
   return {
     members, hardware_sigs, shipments, shipment_internal, components, component_internal, version_releases, version_release_internal,
-    version_vehicle_models, known_issues, issues, issue_internal, issue_internal_notes, recordings, seq: 100,
+    version_vehicle_models, known_issues, issues, issue_internal, issue_internal_notes, recordings, units, seq: 100,
   };
 }
 
@@ -333,6 +341,14 @@ export function createDemoBackend(getRole) {
       return id;
     },
 
+    async listRecordingsOf(serials) { return (await this.listRecordings()).filter((r) => serials.includes(r.controller_sn)); },
+    // units_staff_all / units_read_via_shipment
+    async findUnit({ labelSn = null, deviceSn = null }) {
+      await tick();
+      const ids = new Set(shipmentsVisible().map((s) => s.id));
+      const u = store.units.find((x) => ids.has(x.shipment_id) && (labelSn ? x.label_sn === labelSn : x.device_sn === deviceSn));
+      return u ? clone(u) : null;
+    },
     // rpc('lookup_serial')
     async lookupSerial(sn) {
       await tick();
