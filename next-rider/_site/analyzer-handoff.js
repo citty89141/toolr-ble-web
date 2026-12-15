@@ -7,6 +7,10 @@
 // so a rider there never sees 工程 (the full site requires sign-in anyway). Who is signed in is read from what the App
 // keeps on this phone (same origin; the same check as web/home-roles.js readMember); a copy that cannot be read counts
 // as nobody. This only decides what is shown: the files are the person's own recordings, already on this phone.
+// Whose recording ?rec= may open: the same rule as the App's 紀錄 (app/js/auth-core.js recScopeOf, recorder.js
+// recVisible), so an address typed by hand does not open what the App hides: 管理員 / Endex 員工 any; 客戶 their own and
+// those nobody owns (made before sign-in existed; the interim rule until a bike can be mapped to a customer's models);
+// an 個人使用者 or a role nobody knows their own only. Nobody signed in (the rider site has no sign-in): any, as before.
 (() => {
   let m = null;
   try {
@@ -15,6 +19,8 @@
     if (uid && c?.member?.id && c.member.status === "active" && (c.uid ? c.uid === uid
       : !!c.member.email && String(c.member.email).trim().toLowerCase() === String(s.user.email || "").trim().toLowerCase())) m = c.member;
   } catch { /* nobody signed in */ }
+  window.toolrRecOpenable = (r) => !m || m.role === "admin" || m.role === "endex"
+    || (!!r && (r.owner === String(m.id) || (m.role === "customer" && !r.owner)));
   if (m && ["admin", "endex", "customer"].includes(m.role)) return;   // the team: 騎乘 and 工程
   if (typeof window.setView !== "function") return;   // an analyzer older than the views: nothing to lock
   const css = document.createElement("style");
@@ -49,6 +55,11 @@
   });
 
   const rec = await get("recs", id);
+  const openable = window.toolrRecOpenable;
+  if (rec && typeof openable === "function" && !openable(rec)) {
+    db.close();
+    return alert(`找不到錄製 #${id}，或這個帳號不能開這一趟。`);
+  }
   const files = [];
   // part < 0: the phone's GPS route (RAW_xxxx_GPS.CSV / .gpx). An analyzer with GPS support (tool_r claude/analyzer-gps:
   // it has attachGps) gets the CSV, which puts the route on the timeline; the .gpx is the same points. An older analyzer

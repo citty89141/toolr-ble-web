@@ -1,12 +1,12 @@
 {
-  "built": "2026-12-14T17:12:23.048Z",
+  "built": "2026-12-15T02:16:09.848Z",
   "edition": "rider",
   "tools": {
     "app": {
       "name": "Endex App（儀表板、紀錄、感受、韌體更新）",
       "path": "app/",
       "repo": "toolsb_gattc_gatts app/（騎乘版）",
-      "commit": "1d50317"
+      "commit": "3d0afa6"
     },
     "analyzer": {
       "name": "分析",

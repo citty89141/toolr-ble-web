@@ -7,7 +7,7 @@
 // the App checks the server again, and the database's rules decide what the 車輛履歷 site returns.
 //
 //   staff (管理員, Endex 員工)   every ToolR card, and 車輛履歷 (帳號管理 for 管理員 only)
-//   customer (客戶)              no 產線快檢, no eBike Tool; 車輛履歷: 查車, 問題回報
+//   customer (客戶)              產線快檢 and 校正與檢測 too (decided 2026-12-15), no eBike Tool; 車輛履歷: 查車, 問題回報
 //   individual (個人使用者)      what the rider App has: 儀表板, 紀錄, 設定 (感受), 更新, and 回報問題 (a sheet in
 //                                the App, app/js/report.js). Nothing of 車輛履歷, and
 //                                nothing that says it exists (2026-12-12)
@@ -20,8 +20,8 @@
 
   const APP = ["dash", "logs", "tune"];
   const CARDS = {
-    staff: [...APP, "burn", "qc", "analyzer", "ota", "param", "trace-find", "trace-report"],
-    customer: [...APP, "burn", "analyzer", "ota", "trace-find", "trace-report"],
+    staff: [...APP, "burn", "qc", "svc", "analyzer", "ota", "param", "trace-find", "trace-report"],
+    customer: [...APP, "burn", "qc", "svc", "analyzer", "ota", "trace-find", "trace-report"],
     individual: [...APP, "fw", "report"],
   };
   const ROLE_LABEL = { admin: "管理員", endex: "Endex 員工", customer: "客戶", individual: "個人使用者" };
