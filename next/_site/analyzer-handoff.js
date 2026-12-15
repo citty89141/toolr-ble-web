@@ -32,10 +32,21 @@
   // 產線快檢: the check's report (RAW_xxxx_QC.json) goes along to an analyzer with the 產線 view (tool_r claude/analyzer-views:
   // window.QC_REPORTS), which then opens on it; an older analyzer gets the CSV only
   const qc = typeof window.QC_REPORTS === "object";
+  // RAW_xxxx_INFO.txt goes along to an analyzer that reads it (tool_r 512b4a9: window.parseInfo): the controller's SIG and
+  // version in it decide the temperature offset (− 36 / − 40). An older analyzer would take it for a log, so it doesn't get it
+  const info = typeof window.parseInfo === "function";
   for (const f of rec?.csv || []) {
     const c = await get("csv", f.name);
     if (c && ((c.part ?? 0) >= 0 || (gps && /_GPS\.CSV$/i.test(c.name)))) files.push({ part: c.part ?? 0, file: new File([c.data], c.name, { type: "text/csv" }) });
+    else if (c && info && /_INFO\.txt$/i.test(c.name)) files.push({ part: -1, file: new File([c.data], c.name, { type: "text/plain" }) });
     else if (c && qc && /_QC\.json$/i.test(c.name)) files.push({ part: -2, file: new File([c.data], c.name, { type: "application/json" }) });
+  }
+  // A long recording is several files with numbers of their own (RAW_0040.CSV, RAW_0041.CSV) and one INFO, named after the
+  // first; the analyzer pairs them by name, so the other parts get a copy under theirs
+  const inf = files.find((f) => /_INFO\.txt$/i.test(f.file.name));
+  if (inf) for (const f of files.filter((f) => f.part >= 0)) {
+    const name = f.file.name.replace(/\.CSV$/i, "_INFO.txt");
+    if (!files.some((x) => x.file.name === name)) files.push({ part: -1, file: new File([inf.file], name, { type: "text/plain" }) });
   }
   db.close();
   if (!files.some((f) => f.part >= 0)) return alert(`找不到錄製 #${rec?.rec ?? id} 的 CSV，可能已經刪除。`);

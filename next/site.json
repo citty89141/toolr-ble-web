@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-14T17:03:23.000Z",
+  "built": "2026-12-15T05:10:00.000Z",
   "tools": {
     "app": {
       "name": "ToolR App（合併測試版：錄製、參數、燒錄＋路測版、測試參數組、校正與檢測＋ENEBDV00）",
@@ -17,8 +17,8 @@
     "analyzer": {
       "name": "分析",
       "path": "analyzer/",
-      "repo": "tool_r tools/toolr_analyzer.html（std）",
-      "commit": "2f82f53",
+      "repo": "tool_r tools/toolr_analyzer.html（std，claude/303-mos-temp-by-fw）",
+      "commit": "512b4a9",
       "version": "V1.14"
     },
     "ota": {
