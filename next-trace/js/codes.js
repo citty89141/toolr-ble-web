@@ -1,16 +1,24 @@
 // Static choices for the report form.
-// PLACEHOLDER: the dashboard error-code lists below are examples only. Replace them with
-// the real code table per product line (kept here so the forms work end to end).
-export const ERROR_CODES = {
-  uart: ['E10', 'E11', 'E12', 'E13', 'E21', 'E22', 'E30', 'E40'],
-  can: ['E21', 'E22', 'E30', 'E31', 'E32', 'E35', 'E40'],
-  schaca: ['E21', 'E22', 'E30', 'E35', 'E40'],
+// The codes a rider can read on the display, per product line. Keep them in step with their sources:
+//   UART: ebike_g431 Dev_EndexUART App/Src/bike_km5s.c (bike5s_err). The same code means another fault when the
+//         headlight is on, so both meanings are shown.
+//   CAN / Schaca: the Err codes of the KD display = ToolR App app/js/qc-codes.js ERR_CODES (same table as the analyzer).
+//         A display of another brand shows its own codes: the form also offers 沒有錯誤碼／不確定.
+const CAN_CODES = {
+  E50: '過電流', E51: '過電壓', E52: '低電壓', E53: '控制器電路錯誤', E54: '馬達霍爾異常', E55: '馬達相線異常', E56: '電子鎖異常',
+  E57: '踏頻感測器異常', E58: '力矩感測器異常', E59: '油門異常', E60: '霍爾換相異常', E61: '通訊異常', E62: '控制器過溫',
+  E63: '馬達過溫', E64: '馬達堵轉', E65: '輪鼓鎖異常', E66: '速度感測器異常',
 };
+const UART_CODES = {
+  E21: '大燈關：過電流／大燈開：速度感測器異常', E22: '大燈關：控制器過溫／大燈開：馬達過溫', E23: '大燈關：馬達霍爾異常／大燈開：低電壓',
+  E24: '大燈關：力矩感測器異常／大燈開：過電壓', E25: '其他故障', E26: '馬達堵轉（大燈關）',
+};
+export const ERROR_CODES = { uart: UART_CODES, can: CAN_CODES, schaca: CAN_CODES };
+const ALL_CODES = { ...UART_CODES, ...CAN_CODES };   // no code is in both tables
 /** Codes for one product line; when the line is unknown, every code once. */
-export function codesFor(line) {
-  if (ERROR_CODES[line]) return ERROR_CODES[line];
-  return [...new Set(Object.values(ERROR_CODES).flat())].sort();
-}
+export const codesFor = (line) => Object.keys(ERROR_CODES[line] || ALL_CODES).sort();
+/** 'E50' → 'E50 過電流'; a code that is not in the tables stays as it is. */
+export const codeLabel = (code) => (ALL_CODES[code] ? `${code} ${ALL_CODES[code]}` : code);
 export const NO_CODE = 'none';
 
 // Symptom categories (the database does not restrict this column yet).

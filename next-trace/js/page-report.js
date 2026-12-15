@@ -3,7 +3,7 @@
 //   自己選   (model -> serial (optional) -> error code -> symptom -> text -> links)
 // Before submitting, known issues for model + error code are checked.
 import { h, add, card, note, facts, clear, downloadLinks } from './ui.js';
-import { codesFor, NO_CODE, CATEGORIES } from './codes.js';
+import { codeLabel, codesFor, NO_CODE, CATEGORIES } from './codes.js';
 import { familyOf, parseConnectedParams, parseLinks, decideBeforeSubmit, normalizeSerial, plainError } from './logic.js';
 
 export async function reportPage(ctx, route) {
@@ -61,7 +61,7 @@ export async function reportPage(ctx, route) {
 
     const fillCodes = () => {
       add(clear(codeSel), [h('option', { value: '' }, '請選擇儀表上的錯誤碼'),
-        codesFor(lineOf()).map((c) => h('option', { value: c }, c)),
+        codesFor(lineOf()).map((c) => h('option', { value: c }, codeLabel(c))),
         h('option', { value: NO_CODE }, '沒有錯誤碼／不確定')]);
     };
     fillCodes();
