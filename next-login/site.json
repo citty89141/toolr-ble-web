@@ -5,7 +5,7 @@
       "name": "ToolR App（錄製、參數、燒錄；測試：Google 登入）",
       "path": "app/",
       "repo": "toolsb_gattc_gatts app/",
-      "commit": "f89cb01"
+      "commit": "dc0a088"
     },
     "param": {
       "name": "eBike Tool（電腦版）",
@@ -17,8 +17,8 @@
     "analyzer": {
       "name": "分析",
       "path": "analyzer/",
-      "repo": "tool_r tools/toolr_analyzer.html（std）",
-      "commit": "2f82f53",
+      "repo": "tool_r tools/toolr_analyzer.html（std，claude/303-mos-temp-by-fw）",
+      "commit": "512b4a9",
       "version": "V1.14"
     },
     "ota": {

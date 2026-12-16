@@ -319,7 +319,7 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
       <div class="filechip" id="fileinfo">RAW / TRQ / LOG / FST 都可以</div>
       <span class="spacer" style="flex:1 1 0"></span>
       <div class="row">
-        <label class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>開啟<span class="wide">檔案</span><input id="file" type="file" accept=".csv,.CSV,.gpx,.GPX,.json,.JSON" multiple hidden></label>
+        <label class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>開啟<span class="wide">檔案</span><input id="file" type="file" accept=".csv,.CSV,.gpx,.GPX,.json,.JSON,.txt,.TXT" multiple hidden></label>
         <button id="exportReport" class="primary" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>匯出<span class="wide">報告</span></button>
       </div>
     </div>
@@ -345,7 +345,7 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
 </header>
 
 <div class="wrap">
-  <div id="drop">把 ToolR 的檔案拖到這裡，或按右上「開啟檔案」<br><b>RAW_xxxx</b>（按一下，全部 CAN 封包）· <b>FST_xxxx</b>（按兩下，FOC 除錯）· 舊版 <b>LOG_ / TRQ_</b> 也能開<br>同一趟的多個檔案可以一起選 / 一起拖進來，會接成一條時間軸<br>手機 App 產線快檢的報告 <b>RAW_xxxx_QC.json</b>（可以一次選很多台）會開在「產線」檢視<br>手機 App 錄的 <b>RAW_xxxx_GPS.CSV</b>（或其他裝置的 <b>.gpx</b>）一起拖進來，GPS 會對上時間軸並畫出路線</div>
+  <div id="drop">把 ToolR 的檔案拖到這裡，或按右上「開啟檔案」<br><b>RAW_xxxx</b>（按一下，全部 CAN 封包）· <b>FST_xxxx</b>（按兩下，FOC 除錯）· 舊版 <b>LOG_ / TRQ_</b> 也能開<br>同一趟的多個檔案可以一起選 / 一起拖進來，會接成一條時間軸<br>手機 App 產線快檢的報告 <b>RAW_xxxx_QC.json</b>（可以一次選很多台）會開在「產線」檢視<br>手機 App 錄的 <b>RAW_xxxx_GPS.CSV</b>（或其他裝置的 <b>.gpx</b>）一起拖進來，GPS 會對上時間軸並畫出路線<br>手機 App 錄的 <b>RAW_xxxx_INFO.txt</b> 一起拖進來，驅動器溫度會依控制器機種與版本換算</div>
 
   <div id="report" hidden>
     <div class="filemeta" id="fileMeta"></div>
@@ -799,6 +799,58 @@ const u16 = (b, i) => b[i] | (b[i + 1] << 8);
 const s16 = (b, i) => { const v = u16(b, i); return v & 0x8000 ? v - 0x10000 : v; };
 const u32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16)) + b[i + 3] * 16777216;
 function batRec(src) { return (S.bat[src] = S.bat[src] || { src, info: {} }); }
+
+// Controller (MOS) temperature, DRIVE_INFO_3 byte 4 (LOG DrvTemp). The CAN protocol says °C + 40, but every controller
+// shipped so far sends °C + 36 (the CAN line up to v3.14, Schaca). ebike_g431 CAN-031 (NTC conversion redone) sends
+// °C + 40. The byte itself doesn't say which, so the offset follows the controller's SIG and firmware version (board
+// #286 / #303, Citty 2026-12-11: by firmware version). Same rule as the ToolR App (toolsb_gattc_gatts app/js/dash.js
+// MOS_40_FROM). Motor temperature (byte 5) has always been + 40.
+const MOS_OFF_OLD = 36, MOS_OFF_NEW = 40;
+// SIG -> first version that sends + 40, hex-coded like the controller's version words (0x0315 = v3.15).
+// ASSUMPTION: CAN-031 is not released yet; v3.15 is the release it is planned for (the same assumption as the App).
+// If it ships in another version, change the number here (and in the App's dash.js, ebike-tool js/app.js).
+// A SIG that is not listed (Schaca ENEBDV04, UART lines) stays at + 36.
+const MOS_40_FROM = { ENEBDV02: 0x0315, ENEBDV12: 0x0315 };
+// version: "V03.15" (the App's fwVerText). No SIG or no version -> + 36: that is what every bike in the field sends today.
+function mosOffset(sig, version) {
+  const from = MOS_40_FROM[String(sig || "").trim().toUpperCase()];
+  const m = /^V([0-9A-F]{2})\.([0-9A-F]{2})/i.exec(String(version || "").trim());
+  if (from === undefined || !m) return MOS_OFF_OLD;
+  return parseInt(m[1] + m[2], 16) >= from ? MOS_OFF_NEW : MOS_OFF_OLD;
+}
+// The bus log itself has no controller version (the controller only answers a DRIVE_FW_VER read, nobody asks during a
+// recording), so it comes from the phone App's RAW_xxxx_INFO.txt (key=value lines: ctrl_sig=ENEBDV02, ctrl_version=V03.15).
+const isInfoName = (n) => /_INFO\.txt$/i.test(n);
+const isInfoText = (s) => /^\uFEFF?\s*file=ToolR /.test(s);
+function parseInfo(text, name) {
+  const kv = {};
+  for (const l of text.replace(/^\uFEFF/, "").split(/\r?\n/)) { const i = l.indexOf("="); if (i > 0) kv[l.slice(0, i).trim()] = l.slice(i + 1).trim(); }
+  return { name, stem: name.replace(/_INFO\.txt$/i, "").toLowerCase(), sig: kv.ctrl_sig || "", version: kv.ctrl_version || "" };
+}
+// The INFO of a log file: RAW_0012_INFO.txt belongs to RAW_0012.CSV (and its rotated parts RAW_0012_1.CSV ...)
+function infoOf(fileName, infos) {
+  const base = fileName.replace(/\.csv$/i, "").toLowerCase();
+  return infos.find((x) => base === x.stem || (base.startsWith(x.stem) && !/\d/.test(base[x.stem.length]))) || null;
+}
+// Logs are decoded with + 36 (MOS_OFF_OLD); each file whose INFO says + 40 is moved by the difference.
+// Also used when an INFO file is dropped onto a log that is already open.
+function applyMos(infos) {
+  const fs = S.files, s = S.sig.drvTemp;
+  const now = fs.map((r) => r.mos ? r.mos.off : MOS_OFF_OLD);
+  const want = fs.map((r) => { const x = infoOf(r.name, infos) || (r.mos && r.mos.info ? r.mos : null); return x ? { off: mosOffset(x.sig, x.version), sig: x.sig, version: x.version, info: x.name || x.info } : { off: MOS_OFF_OLD }; });
+  if (s) for (let i = 0; i < s.t.length; i++) {
+    let k = 0; while (k + 1 < fs.length && fs[k + 1].t0 <= s.t[i]) k++;
+    s.v[i] += now[k] - want[k].off;
+  }
+  fs.forEach((r, k) => (r.mos = { ...want[k], info: want[k].info || "" }));
+}
+// One line for the summary: which offset the controller temperature uses and where it came from
+function mosNote() {
+  const fs = S.files || [], seen = new Map();
+  for (const r of fs) { const m = r.mos || { off: MOS_OFF_OLD }; const k = m.info ? `${m.sig || "機種未知"} ${m.version || "版本未知"} → 減 ${m.off}` : `沒有 _INFO.txt → 照舊版減 ${m.off}`; seen.set(k, (seen.get(k) || 0) + 1); }
+  return `驅動器溫度偏移（依控制器機種與版本，CAN 線 v3.15 起減 40）：${[...seen.keys()].join("；")}`;
+}
+
 function decodeFrame(key, info, t, b) {
   const L = b.length;
   if (key === "18F50133") {
@@ -835,7 +887,7 @@ function decodeFrame(key, info, t, b) {
     if (e.idx === 0x20 && L >= 8) { put("drvStat", key, t, b[0]); put("drvPep", key, t, b[1]); put("spd", key, t, u16(b, 2) / 10); put("cur", key, t, s16(b, 4) / 10); put("volt", key, t, u16(b, 6) / 10); }
     else if (e.idx === 0x21 && L >= 8) { put("ass", key, t, b[1]); put("pedTorq", key, t, u16(b, 2) / 10); put("pedCade", key, t, b[4]); put("pedPow", key, t, u16(b, 5)); put("mpc", key, t, b[7]); }
     else if (e.idx === 0x22 && L >= 8) { put("trip", key, t, u16(b, 0) / 10); put("info2b", key, t, u16(b, 2)); put("rpm", key, t, u16(b, 4)); put("simRsoc", key, t, u16(b, 6)); }
-    else if (e.idx === 0x23 && L >= 6) { put("fault", key, t, u16(b, 0)); put("warn", key, t, u16(b, 2)); put("drvTemp", key, t, b[4] - 40); put("motTemp", key, t, b[5] - 40); }   // controller sends 6 bytes
+    else if (e.idx === 0x23 && L >= 6) { put("fault", key, t, u16(b, 0)); put("warn", key, t, u16(b, 2)); put("drvTemp", key, t, b[4] - MOS_OFF_OLD); put("motTemp", key, t, b[5] - 40); }   // controller sends 6 bytes
   } else if (e.src >= 0x10 && e.src <= 0x19) {
     const n = "bat" + hx(e.src, 2), lab = nodeName(e.src);
     batRec(e.src);
@@ -876,7 +928,7 @@ function parseFile(text, name) { parseFiles([{ text, name }]); }
 // 1 s after the previous one and that break is not counted as a node gap.
 // LOG/FST/TRQ: needs the same header; the rows are appended and the existing time-restart
 // handling places them.
-function parseFiles(list) {
+function parseFiles(list, infos = []) {
   list = list.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   S = newState(list.length > 1 ? joinedName(list) : list[0].name);
   S.files = []; S.breaks = []; S.fileRows = [];
@@ -933,6 +985,7 @@ function parseFiles(list) {
     S.endKV[k] = /^max/.test(k) ? Math.max(S.endKV[k] || 0, +v) : (S.endKV[k] || 0) + +v;
   });
   S.end = S.missingEnd.length ? "" : last.length === 1 ? last[0].end : "#END," + Object.entries(S.endKV).map(([k, v]) => k + "=" + v).join(",");
+  applyMos(infos);
   buildCadence();
 }
 function joinedName(list) {
@@ -985,7 +1038,7 @@ function parseRaw(lines, off = 0) {
 const COLS = [
   [["Speed"], "spd", 0.1], [["Cur", "DrvCurrent"], "cur", 0.1], [["volt", "DrvVoltage"], "volt", 0.1],
   [["DrvStatus"], "drvStat", 1], [["DrvPep"], "drvPep", 1], [["DrvFault"], "fault", 1], [["DrvWarn"], "warn", 1],
-  [["DrvTemp", "DrvTemperature"], "drvTemp", 1, -40, true], [["MotoTemp", "MotoTemperature"], "motTemp", 1, -40, true],
+  [["DrvTemp", "DrvTemperature"], "drvTemp", 1, -MOS_OFF_OLD, true], [["MotoTemp", "MotoTemperature"], "motTemp", 1, -40, true],
   [["AssLevel", "AssLv"], "ass", 1], [["MPCur", "Motor Phase Current"], "mpc", 1], [["PedTorq", "PedalTorq"], "pedTorq", 0.1],
   [["PedCade", "PedalCadence"], "pedCade", 1], [["PedPower", "PedalPower"], "pedPow", 1],
   [["RSOC1", "BatteryRSOC", "RSOC"], "bat11rsoc", 1, 0, false, "電池 1 RSOC", "%"], [["RSOC2"], "bat12rsoc", 1, 0, false, "電池 2 RSOC", "%"],
@@ -1260,6 +1313,7 @@ function summarize() {
   const byBit = {};
   for (const e of S.faults) if (e.on && (e.sev === "bad" || e.sev === "warn")) { const k = e.who + "|" + e.bit; (byBit[k] = byBit[k] || { e, n: 0, dur: 0 }).n++; byBit[k].dur += (e.t1 || e.t) - e.t; }
   for (const { e, n, dur } of Object.values(byBit)) notes.push({ lvl: e.sev, text: `${e.who}：${(errOf(e.key, e.bit) || {}).code ? "儀表 Err " + errOf(e.key, e.bit).code + " " : ""}${e.txt.replace(/^(出現|開始時已有)：/, "").replace(/（.*）$/, "")}，發生 ${n} 次，累計 ${dur.toFixed(1)} s，第一次在 ${fmtS(e.t)} s`, t: e.t });
+  if (S.sig.drvTemp) notes.push({ lvl: "info", text: mosNote() + "。" });
   for (const [k, lb] of [["drvTemp", "驅動器溫度"], ["motTemp", "馬達溫度"]]) {
     if (!(r = stats(k))) continue;
     if (r.mx > 80) notes.push({ lvl: "warn", text: `${lb}最高 ${fx(r.mx, 0)} °C（超過 80 °C），注意散熱。`, t: r.tmx });
@@ -3524,7 +3578,18 @@ async function loadFiles(fl) {
     return;
   }
   if (!fl.length) { if (S && S.sig.trqN && !STD) for (const f of mk) importMarks(await f.text()); return; }
-  const texts = await Promise.all(fl.map(async (f) => ({ text: await f.text(), name: f.name })));
+  const all = await Promise.all(fl.map(async (f) => ({ text: await f.text(), name: f.name })));
+  const infoT = all.filter((f) => isInfoName(f.name) || isInfoText(f.text)), infos = infoT.map((f) => parseInfo(f.text, f.name));
+  const texts = all.filter((f) => !infoT.includes(f) && !/_PARAM\.txt$/i.test(f.name));   // _PARAM.txt: the App's Config dump, not a log
+  if (!texts.length && infos.length) {   // INFO alone goes onto the open recording (controller temperature offset)
+    if (!S) { alert("_INFO.txt 要和 RAW 檔一起開（或先開 RAW 檔再拖 _INFO.txt 進來）"); return; }
+    if (!S.files.some((r) => infoOf(r.name, infos))) { alert(`${infos.map((x) => x.name).join("、")} 和目前開啟的檔案名稱對不上，沒有套用`); return; }
+    applyMos(infos);
+    S.holdC = {};
+    refreshAll(true);
+    return;
+  }
+  if (!texts.length) { alert("沒有可以開的紀錄檔（RAW / LOG / FST / TRQ）"); return; }
   const gpsT = texts.filter((f) => isGpsName(f.name) || isGpsText(f.text)), canT = texts.filter((f) => !gpsT.includes(f));
   let gps;
   try { gps = gpsT.map(parseGps); } catch (e) { alert(e.message); return; }
@@ -3537,7 +3602,7 @@ async function loadFiles(fl) {
     refreshAll(true);
     return;
   }
-  try { parseFiles(canT); } catch (e) { alert(e.message); return; }
+  try { parseFiles(canT, infos); } catch (e) { alert(e.message); return; }
   if (!S.rows) { alert("檔案沒有資料列"); return; }
   deriveCan();
   for (const m of MAPS) m.fitted = false;
