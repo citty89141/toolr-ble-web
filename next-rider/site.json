@@ -6,13 +6,13 @@
       "name": "Endex App（儀表板、紀錄、感受、韌體更新）",
       "path": "app/",
       "repo": "toolsb_gattc_gatts app/（騎乘版）",
-      "commit": "3d0afa6"
+      "commit": "1e7da1b"
     },
     "analyzer": {
       "name": "分析",
       "path": "analyzer/",
-      "repo": "tool_r tools/toolr_analyzer.html（std）",
-      "commit": "2f82f53",
+      "repo": "tool_r tools/toolr_analyzer.html（std，claude/303-mos-temp-by-fw）",
+      "commit": "512b4a9",
       "version": "V1.14"
     },
     "ota": {

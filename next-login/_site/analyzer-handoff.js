@@ -21,7 +21,7 @@
       : !!c.member.email && String(c.member.email).trim().toLowerCase() === String(s.user.email || "").trim().toLowerCase())) m = c.member;
   } catch { /* nobody signed in */ }
   window.toolrRecOpenable = (r) => !m || (!!r && (r.owner === String(m.id) || (m.role === "customer" && !r.owner)
-    || (["admin", "endex"].includes(m.role) && r.byRider !== true && !r.cloud)));
+    || (["admin", "endex"].includes(m.role) && r.byRider !== true && (!r.cloud || !!r.cloud.customer))));
   if (m && ["admin", "endex", "customer"].includes(m.role)) return;   // the team: 騎乘 and 工程
   if (typeof window.setView !== "function") return;   // an analyzer older than the views: nothing to lock
   const css = document.createElement("style");

@@ -8,7 +8,8 @@
 // keeps on this phone (same origin; the same check as web/home-roles.js readMember); a copy that cannot be read counts
 // as nobody. This only decides what is shown: the files are the person's own recordings, already on this phone.
 // Whose recording ?rec= may open: the same rule as the App's 紀錄 (app/js/auth-core.js recScopeOf, recorder.js
-// recVisible), so an address typed by hand does not open what the App hides: 管理員 / Endex 員工 any; 客戶 their own and
+// recVisible), so an address typed by hand does not open what the App hides: 管理員 / Endex 員工 any but
+// what an 個人使用者 recorded (recorder.js riderMade); 客戶 their own and
 // those nobody owns (made before sign-in existed; the interim rule until a bike can be mapped to a customer's models);
 // an 個人使用者 or a role nobody knows their own only. Nobody signed in (the rider site has no sign-in): any, as before.
 (() => {
@@ -19,8 +20,8 @@
     if (uid && c?.member?.id && c.member.status === "active" && (c.uid ? c.uid === uid
       : !!c.member.email && String(c.member.email).trim().toLowerCase() === String(s.user.email || "").trim().toLowerCase())) m = c.member;
   } catch { /* nobody signed in */ }
-  window.toolrRecOpenable = (r) => !m || m.role === "admin" || m.role === "endex"
-    || (!!r && (r.owner === String(m.id) || (m.role === "customer" && !r.owner)));
+  window.toolrRecOpenable = (r) => !m || (!!r && (r.owner === String(m.id) || (m.role === "customer" && !r.owner)
+    || (["admin", "endex"].includes(m.role) && r.byRider !== true && (!r.cloud || !!r.cloud.customer))));
   if (m && ["admin", "endex", "customer"].includes(m.role)) return;   // the team: 騎乘 and 工程
   if (typeof window.setView !== "function") return;   // an analyzer older than the views: nothing to lock
   const css = document.createElement("style");
@@ -68,10 +69,21 @@
   // 產線快檢: the check's report (RAW_xxxx_QC.json) goes along to an analyzer with the 產線 view (tool_r claude/analyzer-views:
   // window.QC_REPORTS), which then opens on it; an older analyzer gets the CSV only
   const qc = typeof window.QC_REPORTS === "object";
+  // RAW_xxxx_INFO.txt goes along to an analyzer that reads it (tool_r 512b4a9: window.parseInfo): the controller's SIG and
+  // version in it decide the temperature offset (− 36 / − 40). An older analyzer would take it for a log, so it doesn't get it
+  const info = typeof window.parseInfo === "function";
   for (const f of rec?.csv || []) {
     const c = await get("csv", f.name);
     if (c && ((c.part ?? 0) >= 0 || (gps && /_GPS\.CSV$/i.test(c.name)))) files.push({ part: c.part ?? 0, file: new File([c.data], c.name, { type: "text/csv" }) });
+    else if (c && info && /_INFO\.txt$/i.test(c.name)) files.push({ part: -1, file: new File([c.data], c.name, { type: "text/plain" }) });
     else if (c && qc && /_QC\.json$/i.test(c.name)) files.push({ part: -2, file: new File([c.data], c.name, { type: "application/json" }) });
+  }
+  // A long recording is several files with numbers of their own (RAW_0040.CSV, RAW_0041.CSV) and one INFO, named after the
+  // first; the analyzer pairs them by name, so the other parts get a copy under theirs
+  const inf = files.find((f) => /_INFO\.txt$/i.test(f.file.name));
+  if (inf) for (const f of files.filter((f) => f.part >= 0)) {
+    const name = f.file.name.replace(/\.CSV$/i, "_INFO.txt");
+    if (!files.some((x) => x.file.name === name)) files.push({ part: -1, file: new File([inf.file], name, { type: "text/plain" }) });
   }
   db.close();
   if (!files.some((f) => f.part >= 0)) return alert(`找不到錄製 #${rec?.rec ?? id} 的 CSV，可能已經刪除。`);
