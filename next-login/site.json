@@ -5,7 +5,7 @@
       "name": "ToolR App（錄製、參數、燒錄；測試：Google 登入）",
       "path": "app/",
       "repo": "toolsb_gattc_gatts app/",
-      "commit": "76662bd"
+      "commit": "4c4cce5"
     },
     "param": {
       "name": "eBike Tool（電腦版）",
