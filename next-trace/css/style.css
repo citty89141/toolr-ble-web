@@ -85,7 +85,7 @@ input, select, textarea {
 }
 textarea { resize: vertical; }
 .field { display: grid; gap: 4px; margin: 14px 0 0; }
-.field > span { font-weight: 700; font-size: 15px; }
+.field > span, .field > label { font-weight: 700; font-size: 15px; }
 .search { display: flex; gap: 8px; margin-top: 10px; }
 .search input { flex: 1; min-width: 0; }
 .search .btn { flex: none; }
@@ -144,3 +144,8 @@ textarea { resize: vertical; }
 .rec-delete { margin-top: 6px; }
 .confirm { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--danger-soft); color: var(--ink); }
 .confirm .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* 回報的照片 */
+.photos { display: grid; gap: 10px; margin-top: 10px; }
+.photos p { margin: 0; }
+.photos img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }

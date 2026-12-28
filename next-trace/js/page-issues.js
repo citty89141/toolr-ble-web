@@ -1,6 +1,7 @@
 // #/issues  我的回報 (list) and #/issues/<id> (detail; staff also answer the report there).
 import { h, card, note, facts, badge, pill, extLink, fmtDateTime, clear } from './ui.js';
 import { issueRow } from './page-home.js';
+import { MAX_PHOTOS, photoPicker, photoViewer, sendPhotos } from './photos.js';
 import { isStaffMember, isIndividualIssue, ISSUE_STATUSES, statusLabel, issueReplyPatch, plainError } from './logic.js';
 
 export async function issuesPage(ctx, route) {
@@ -37,6 +38,9 @@ async function detailPage(ctx, id) {
       clear(root).append(card('找不到這筆回報', h('p', {}, '這筆回報不存在，或你沒有權限看。'), h('a', { class: 'btn', href: '#/issues' }, '回到我的回報')));
       return;
     }
+    const files = i.issue_attachments || [];
+    const pics = ctx.api.canPhoto ? files.filter((a) => a.kind === 'photo') : [];
+    const links = files.filter((a) => !pics.includes(a));
     const reply = [i.engineer_judgment, i.handling_method, i.judgment_remarks].filter(Boolean);
     fields = {};
     clear(root).append(...[
@@ -51,9 +55,11 @@ async function detailPage(ctx, id) {
           ['回報人', i.reporter_name], ['回報時間', fmtDateTime(i.created_at_utc)], ['問題編號（內部）', i.issue_internal?.internal_ref],
           ['回報方式', i.entry_path === 'ble' ? '連線帶入' : '自己選'],
         ]),
-        (i.issue_attachments || []).length ? h('ul', { class: 'links' }, i.issue_attachments.map((a) => h('li', {}, extLink(a.url, a.name || a.url)))) : null,
+        links.length ? h('ul', { class: 'links' }, links.map((a) => h('li', {}, extLink(a.url, a.name || a.url)))) : null,
+        pics.length ? photoViewer(ctx.api, pics) : null,
       ),
       card('Endex 的回覆', reply.length ? reply.map((t) => h('p', {}, t)) : h('p', { class: 'muted' }, '還沒有回覆。')),
+      ctx.api.canPhoto && (staff || i.reporter_id === ctx.member?.id) ? photosCard(i, pics.length) : null,
       staff ? replyCard(i) : null,
       staff && i.internal_notes ? notesCard(i) : null,
       h('a', { class: 'btn block', href: '#/issues' }, '回到我的回報'),
@@ -83,6 +89,23 @@ async function detailPage(ctx, id) {
       msg.append(note(`${done.text}但重新載入失敗（${plainError(e)}），請重新整理頁面。`, 'warn'));
       btn.disabled = false;
     }
+  }
+
+  // Add photos to a report that is already there (e.g. Endex asked for one). The page is not redrawn afterwards:
+  // a reply being typed stays, the new photos are there the next time the report is opened.
+  function photosCard(i, have) {
+    let added = 0;
+    const box = h('div', { 'aria-live': 'polite' });
+    const send = h('button', { class: 'btn block', type: 'button', disabled: true, onclick: async () => {
+      if (send.disabled) return;
+      const items = [...picker.items];
+      picker.clear();
+      picker.input.disabled = true;
+      await sendPhotos(ctx.api, i.id, items, box, { onsent: (n) => { added += n; box.append(h('p', { class: 'muted' }, '重新打開這筆回報就看得到。')); } });
+      picker.input.disabled = false;
+    } }, '上傳照片');
+    const picker = photoPicker({ id: 'addPhotos', left: () => MAX_PHOTOS - have - added, onchange: (n) => { send.disabled = !n; } });
+    return card('補照片', picker.node, box, send);
   }
 
   function replyCard(i) {

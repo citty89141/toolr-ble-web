@@ -6,6 +6,7 @@ import { h, add, card, note, facts, clear, downloadLinks } from './ui.js';
 import { codeLabel, codesFor, NO_CODE, CATEGORIES } from './codes.js';
 import { familyOf, parseConnectedParams, parseLinks, decideBeforeSubmit, normalizeSerial, plainError, pickBatch } from './logic.js';
 import { chooseBatchCard } from './page-vehicle.js';
+import { photoPicker, sendPhotos } from './photos.js';
 
 export async function reportPage(ctx, route) {
   const { api } = ctx;
@@ -33,6 +34,7 @@ export async function reportPage(ctx, route) {
     } else connNote = '用連線帶入的序號查不到車，請改成自己選。';
   }
 
+  const photos = api.canPhoto ? photoPicker() : null;
   const errBox = h('div', { class: 'errors', role: 'alert' });
   const form = known ? connectedForm(known) : manualForm();
   root.append(card('回報問題', connNote ? note(connNote, 'warn') : null, ...form.parts));
@@ -119,9 +121,9 @@ export async function reportPage(ctx, route) {
     const cat = h('select', { id: 'cat' }, h('option', { value: '' }, '請選擇'), CATEGORIES.map((c) => h('option', { value: c }, c)));
     const usage = h('textarea', { id: 'usage', rows: 3, placeholder: '例如：每天通勤、載重、路況、天氣' });
     const what = h('textarea', { id: 'what', rows: 4, placeholder: '發生了什麼事？什麼時候發生？' });
-    const links = h('textarea', { id: 'links', rows: 3, placeholder: '照片、影片、錄製檔的 https 連結，一行一個', autocapitalize: 'off', spellcheck: 'false' });
+    const links = h('textarea', { id: 'links', rows: 3, placeholder: photos ? '影片、錄製檔的 https 連結，一行一個' : '照片、影片、錄製檔的 https 連結，一行一個', autocapitalize: 'off', spellcheck: 'false' });
     return {
-      nodes: [field('症狀分類', cat), field('使用情境', usage), field('問題現象', what), field('附件連結（選填）', links)],
+      nodes: [field('症狀分類', cat), field('使用情境', usage), field('問題現象', what), photos?.node, field('附件連結（選填）', links)].filter(Boolean),
       read: () => ({
         category: cat.value, usage_scenario: usage.value.trim(), issue_phenomenon: what.value.trim(),
         attachments: parseLinks(links.value).ok.map((url) => ({ url, name: hostOf(url), kind: 'other' })),
@@ -179,13 +181,17 @@ export async function reportPage(ctx, route) {
   }
   async function send(payload) {
     const { id } = await api.createIssue(payload);
+    const items = photos ? [...photos.items] : [];
+    const photoBox = h('div', { 'aria-live': 'polite' });
     clear(root).append(card('已送出回報',
-      h('p', {}, '我們收到了。接下來：'),
+      h('p', {}, '我們收到了。接下來：'), photoBox,
       h('ol', {}, h('li', {}, 'Endex 會查看你的回報，狀態會從「新回報」變成「處理中」。'),
         h('li', {}, '如果需要你補充資料，狀態會變成「等客戶回覆」。'),
         h('li', {}, '你可以隨時在「我的回報」看進度和 Endex 的回覆。')),
       h('a', { class: 'btn primary block', href: `#/issues/${encodeURIComponent(id)}` }, '看這筆回報'),
       h('a', { class: 'btn block', href: '#/' }, '回到查車')));
+    // the report is stored already: a photo that fails is tried again here, the report is never sent twice
+    if (items.length) await sendPhotos(api, id, items, photoBox);
   }
   return root;
 }

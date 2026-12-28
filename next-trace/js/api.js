@@ -33,6 +33,11 @@ export async function createApi(opts) {
     lookupSig: (sig) => impl.lookupSig(sig),
     getIssue: (id) => impl.getIssue(id),
     createIssue: (payload) => impl.createIssue(payload),
+    /** Can photos be added to a report here? (the upload script's address is set) */
+    canPhoto: !!impl.uploadIssuePhoto,
+    uploadIssuePhoto: (issueId, photo) => impl.uploadIssuePhoto(issueId, photo),
+    /** One issue_attachments row of kind photo -> Blob */
+    loadIssuePhoto: (attachment) => impl.loadIssuePhoto(attachment),
     /** onlyMine: only the signed-in person's own reports (home page). */
     listMyIssues: (args) => impl.listIssues(args),
     /**

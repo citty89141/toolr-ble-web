@@ -188,6 +188,7 @@ const tick = () => Promise.resolve();
  */
 export function createDemoBackend(getRole) {
   let store = createDemoStore();
+  const photoBlobs = new Map();
   const me = () => { const r = getRole(); return r === 'anon' ? null : store.members[r] || null; };
   const isStaff = (m) => !!m && m.status === 'active' && (m.role === 'admin' || m.role === 'endex');
   // The full firmware image is for production-line burning: Endex staff only. It lives in side
@@ -501,6 +502,22 @@ export function createDemoBackend(getRole) {
         known_issue_id: null, fixed_in_version: null, issue_attachments: clone(p.attachments || []),
       });
       return { id };
+    },
+    // Photos stay in this page's memory (the real ones go to the upload script, which applies the same rules)
+    async uploadIssuePhoto(issueId, { name, blob }) {
+      await tick();
+      const m = me();
+      const row = (await this.getIssue(issueId)) && store.issues.find((x) => x.id === issueId);
+      if (!row || !(isStaff(m) || row.reporter_id === m.id)) throw new Error('只有回報的人和 Endex 員工可以加照片。');
+      if (photoBlobs.has(`${issueId}/${name}`)) return;
+      photoBlobs.set(`${issueId}/${name}`, blob);
+      row.issue_attachments.push({ id: `p${++store.seq}`, issue_id: issueId, url: `https://drive.google.com/file/d/demo-${name}/view`, name, kind: 'photo' });
+    },
+    async loadIssuePhoto(a) {
+      await tick();
+      const b = (await this.getIssue(a.issue_id)) && photoBlobs.get(`${a.issue_id}/${a.name}`);
+      if (!b) throw new Error('找不到這張照片（可能已經被刪除）。');
+      return b;
     },
   };
 }

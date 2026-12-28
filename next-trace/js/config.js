@@ -9,5 +9,8 @@ export const config = {
   // members row under appMemberKey (CACHE_KEY). Empty = this site keeps a session of its own.
   authStorageKey: 'toolr-auth-session',
   appMemberKey: 'toolr-auth-member',
+  // Photos of a report: the Apps Script of the ToolR App (toolsb app/tools/drive-upload.gs, …/exec), a version with the
+  // actions issuephoto / issuephotoget. Empty = no photo fields on the pages.
+  photoScriptUrl: 'https://script.google.com/macros/s/AKfycbzM_kgkutVMCa6XcsN8nF8wypIYvjTnfXyQVURpfIxoAlGJjsP9WtKeRAIui1vZd_wgmQ/exec',
   googleClientId: '662512000441-e19aj48riaalgua1tumodvtq6ea79tad.apps.googleusercontent.com',  // Google OAuth web client id (public)
 };

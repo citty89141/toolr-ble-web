@@ -8,6 +8,7 @@
 //                version_releases.version_release_internal, issues.issue_internal (object or null)
 //   customers -> those keys are absent, and the side tables are never requested.
 import { beginSignIn, finishSignIn } from './google-auth.js';
+import { callScript, toBase64, fromBase64 } from './photos.js';
 
 // Pinned version; loaded only in real mode (demo mode never touches the network).
 const SUPABASE_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
@@ -201,6 +202,17 @@ export async function createSupabaseImpl({ config, storage, loc, history, create
       return { id };
     },
   };
+
+  // Photos go through the upload script, as the signed-in person (a fresh access token for each request).
+  if (config.photoScriptUrl) {
+    const send = async (body) => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session?.access_token) throw new Error('登入已經過期，請重新整理頁面再登入一次。');
+      return callScript(config.photoScriptUrl, { ...body, auth: session.access_token });
+    };
+    impl.uploadIssuePhoto = async (issueId, { name, blob }) => { await send({ action: 'issuephoto', issue: issueId, name, data: await toBase64(blob) }); };
+    impl.loadIssuePhoto = async (a) => { const r = await send({ action: 'issuephotoget', attachment: a.id }); return fromBase64(r.data, 'image/jpeg'); };
+  }
 
   // issues: customers get the report + its attachments; staff also get issue_internal (internal_ref, assignee_id).
   async function issueSelect() {
