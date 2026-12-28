@@ -15,10 +15,10 @@ var uPlot=function(){"use strict";const l="u-off",e="u-label",t="width",n="heigh
   --bg: #EEF1F3; --panel: #FFFFFF; --sub: #F3F5F7; --text: #1C252D; --text2: #4A5966; --muted: #5E6C78; --line: #D5DCE1; --line2: #E6EAEE; --btnline: #C3CCD3;
   --accent: #425563; --accent-ink: #33434F; --accent-bg: #E3E8EC; --on-accent: #FFFFFF;
   --c1: #1D5FD1; --c2: #C2570C; --c3: #177245; --c4: #7C3AED; --c5: #0E7490; --c6: #B42318; --c7: #A16207; --c8: #8A93A3;
-  --pulse: rgba(29,95,209,.10); --pair: #F7C9A8; --stale: rgba(214,69,50,.16);
+  --stale: rgba(214,69,50,.16);
   --ok: #145C38; --okbg: #E6F4EC; --okdot: #177245; --warn: #7A4300; --warnbg: #FFF3DC; --warndot: #C2570C; --bad: #8E1B12; --badbg: #FDE7E5; --baddot: #B42318;
-  --lane-ok: #2E9E5B; --lane-gap: #D64532; --mark: #B42318; --mark2: #A16207; --mark3: #5B6474; --ride: #C026D3;
-  --m1: rgba(180,35,24,.20); --m2: rgba(161,98,7,.22); --m3: rgba(91,100,116,.26);
+  --lane-ok: #2E9E5B; --lane-gap: #D64532; --ride: #C026D3;
+ 
   --bc: #E6EEF9; --bc-ink: #14449A; --rq: #F1E8FB; --rq-ink: #5B2A8C;
 }
 @media (prefers-color-scheme: dark) {
@@ -26,10 +26,10 @@ var uPlot=function(){"use strict";const l="u-off",e="u-label",t="width",n="heigh
     --bg: #141B21; --panel: #1C252D; --sub: #25313B; --text: #EEF2F4; --text2: #B4C0CA; --muted: #8D9BA7; --line: #36434E; --line2: #2B3640; --btnline: #4A5966;
     --accent: #9FB4C4; --accent-ink: #E3EAF0; --accent-bg: #33434F; --on-accent: #141B21;
     --c1: #6EA2FF; --c2: #F59E5B; --c3: #4ADE80; --c4: #C4A2FF; --c5: #38BDF8; --c6: #F87171; --c7: #FACC15; --c8: #8A93A3;
-    --pulse: rgba(110,162,255,.14); --pair: rgba(245,158,91,.38); --stale: rgba(248,113,113,.18);
+    --stale: rgba(248,113,113,.18);
     --ok: #86EFAC; --okbg: #12301D; --okdot: #4ADE80; --warn: #FDBA74; --warnbg: #3B2410; --warndot: #F59E5B; --bad: #FCA5A5; --badbg: #3F1515; --baddot: #F87171;
-    --lane-ok: #22A35A; --lane-gap: #F87171; --mark: #F87171; --mark2: #FACC15; --mark3: #94A3B8; --ride: #E879F9;
-    --m1: rgba(248,113,113,.25); --m2: rgba(250,204,21,.22); --m3: rgba(148,163,184,.28);
+    --lane-ok: #22A35A; --lane-gap: #F87171; --ride: #E879F9;
+   
     --bc: #1B2A45; --bc-ink: #A9C6FF; --rq: #2D1F45; --rq-ink: #D8C2FF;
   }
 }
@@ -37,10 +37,10 @@ var uPlot=function(){"use strict";const l="u-off",e="u-label",t="width",n="heigh
   --bg: #141B21; --panel: #1C252D; --sub: #25313B; --text: #EEF2F4; --text2: #B4C0CA; --muted: #8D9BA7; --line: #36434E; --line2: #2B3640; --btnline: #4A5966;
   --accent: #9FB4C4; --accent-ink: #E3EAF0; --accent-bg: #33434F; --on-accent: #141B21;
   --c1: #6EA2FF; --c2: #F59E5B; --c3: #4ADE80; --c4: #C4A2FF; --c5: #38BDF8; --c6: #F87171; --c7: #FACC15; --c8: #8A93A3;
-  --pulse: rgba(110,162,255,.14); --pair: rgba(245,158,91,.38); --stale: rgba(248,113,113,.18);
+  --stale: rgba(248,113,113,.18);
   --ok: #86EFAC; --okbg: #12301D; --okdot: #4ADE80; --warn: #FDBA74; --warnbg: #3B2410; --warndot: #F59E5B; --bad: #FCA5A5; --badbg: #3F1515; --baddot: #F87171;
-  --lane-ok: #22A35A; --lane-gap: #F87171; --mark: #F87171; --mark2: #FACC15; --mark3: #94A3B8; --ride: #E879F9;
-  --m1: rgba(248,113,113,.25); --m2: rgba(250,204,21,.22); --m3: rgba(148,163,184,.28);
+  --lane-ok: #22A35A; --lane-gap: #F87171; --ride: #E879F9;
+ 
   --bc: #1B2A45; --bc-ink: #A9C6FF; --rq: #2D1F45; --rq-ink: #D8C2FF;
 }
 * { box-sizing: border-box; }
@@ -125,7 +125,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--accent-bg); 
 .params input { width: 100%; }
 td input[type=text] { width: 100%; min-width: 80px; min-height: 30px; font-size: 12px; }
 .tag { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 12px; color: #fff; }
-.tag.t1 { background: var(--mark); } .tag.t2 { background: var(--mark2); color: #111; } .tag.t3 { background: var(--mark3); }
+
 .tag[data-go] { cursor: pointer; }
 .bad { color: var(--bad); font-weight: 700; }
 .notewarn { background: var(--warnbg); color: var(--warn); padding: 6px 10px; border-radius: 8px; margin-top: 6px; font-size: 12px; }
@@ -157,7 +157,6 @@ select { font: inherit; font-size: 13px; min-height: 34px; padding: 0 6px; borde
 .rec .rl { font-size: 12px; color: var(--text2); } .rec .rv { font-size: 15px; font-weight: 700; font-family: "IBM Plex Mono", Consolas, ui-monospace, monospace; overflow-wrap: anywhere; } .rec .rs { font-size: 11px; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
-[data-edition="std"] .dtap { display: none !important; }   /* standard edition (make_release.py): no double-tap test tools */
 .map { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--sub); touch-action: none; cursor: grab; user-select: none; }
 .map canvas { display: block; width: 100%; height: 100%; }
 .map .mapbtns { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
@@ -335,7 +334,7 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
     <div class="tabs" role="tablist" aria-label="分析畫面" id="tabs" hidden>
       <button type="button" role="tab" id="tab-ride" aria-controls="panel-ride" aria-selected="false" data-aud="ride">這趟</button>
       <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-aud="eng">總覽</button>
-      <button type="button" role="tab" id="tab-timeline" aria-controls="panel-timeline" aria-selected="false" data-aud="eng">時間軸與雙踏</button>
+      <button type="button" role="tab" id="tab-timeline" aria-controls="panel-timeline" aria-selected="false" data-aud="eng">時間軸</button>
       <button type="button" role="tab" id="tab-battery" aria-controls="panel-battery" aria-selected="false" data-aud="ride eng">電池<span class="wide" data-aud="eng">健康</span></button>
       <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" data-aud="ride eng" hidden><span class="wide" data-aud="eng">GPS </span>路線</button>
       <button type="button" role="tab" id="tab-qcsum" aria-controls="panel-qcsum" aria-selected="false" data-aud="qc">彙總</button>
@@ -481,13 +480,11 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
             <span class="sep"></span>
             <button type="button" id="prev" aria-label="上一段">◀<span class="wide"> 上一段</span></button><button type="button" id="next" aria-label="下一段"><span class="wide">下一段 </span>▶</button>
             <span class="sep"></span>
-            <button type="button" id="prevPair" class="dtap">◀ 上一個候選</button><button type="button" id="nextPair" class="dtap">下一個候選 ▶</button>
-            <button type="button" id="nextOpen" class="dtap" title="跳到下一個還沒被任何標記蓋到的候選">下一個未檢查 ▶</button>
             <button type="button" id="nextGap">下一個斷訊 ▶</button>
             <button type="button" id="laneBtn" class="mob on" aria-haspopup="dialog">欄位 <b id="laneN"></b> ▾</button>
             <span id="rideNav" hidden><button type="button" id="prevRide">◀ S2</button><button type="button" id="nextRide">S2 ▶</button></span>
             <span style="flex:1 1 0"></span>
-            <div class="legend"><span class="dtap"><i style="background:var(--pair)"></i>候選雙踏</span><span><i style="background:var(--stale)"></i>資料來源斷訊</span><span class="dtap"><i style="background:var(--mark)"></i>故意雙踏</span><span class="dtap"><i style="background:var(--mark3)"></i>誤判</span><span class="dtap"><i style="background:var(--mark2)"></i>不確定</span><span id="rideLegend" hidden><i style="background:var(--ride);width:3px"></i>S2 事件標記</span></div>
+            <div class="legend"><span><i style="background:var(--stale)"></i>資料來源斷訊</span><span id="rideLegend" hidden><i style="background:var(--ride);width:3px"></i>S2 事件標記</span></div>
           </div>
           <div id="lanePanel" role="dialog" aria-label="顯示欄位">
           <div class="sheetbar"><b style="font-size:16px">顯示欄位</b><span class="help" id="laneN2"></span><span style="flex:1 1 0"></span><button type="button" id="laneDone" class="primary">完成</button></div>
@@ -516,49 +513,9 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
               <table><thead><tr><th>#</th><th>時間 s</th><th>檔案</th></tr></thead><tbody id="rideMarks"></tbody></table>
             </div>
           </section>
-          <section class="card dtap" aria-labelledby="sumtaph">
-            <h2 id="sumtaph">雙踏判斷結果</h2>
-            <div id="summary" class="help">這個檔沒有扭力資料，不能做雙踏標記。</div>
-          </section>
-          <section class="card dtap" aria-labelledby="markh">
-            <h2 id="markh">雙踏標記 <span id="markcount" class="help"></span></h2>
-            <div class="row">
-              <button id="exportMarks" class="primary" type="button">匯出標記 CSV</button>
-              <label class="btn">匯入<input id="importMarks" type="file" accept=".csv,.CSV" hidden></label>
-              <button id="clearMarks" type="button">全部清除</button>
-            </div>
-            <div id="marklist" class="tablewrap">
-              <table><thead><tr><th>類型</th><th>開始 s</th><th>結束 s</th><th>候選</th><th>備註</th><th><span class="sr">刪除</span></th></tr></thead><tbody id="marks"></tbody></table>
-            </div>
-          </section>
-          <section class="card dtap" aria-labelledby="segh">
-            <h2 id="segh">情境區段 <span id="segcount" class="help"></span></h2>
-            <div class="row">
-              <select id="segScene" aria-label="情境"></select>
-              <button id="segAdd" type="button" title="把目前畫面的時間範圍標成這個情境">目前畫面設為此情境</button>
-            </div>
-            <span class="help">標「這段是正常騎乘 / 起步 / 上坡…」。非雙踏情境裡的候選一律算誤判；雙踏情境裡沒被標到的候選會提醒你檢查。</span>
-            <div id="seglist" class="tablewrap">
-              <table><thead><tr><th>情境</th><th>開始 s</th><th>結束 s</th><th><span class="sr">刪除</span></th></tr></thead><tbody id="segs"></tbody></table>
-            </div>
-          </section>
-          <section class="card dtap" aria-labelledby="paramh">
-            <h2 id="paramh">偵測參數</h2>
-            <div class="params">
-              <label>扭力零點 AD<input id="pOff" type="number" value="145"></label>
-              <label>N / count<input id="pK" type="number" value="0.3" step="0.05"></label>
-              <label>脈衝 ON / OFF N<span class="pair"><input id="pOn" type="number" value="6" aria-label="脈衝 ON N"><input id="pOffN" type="number" value="3" aria-label="脈衝 OFF N"></span></label>
-              <label>兩下間隔 ms<span class="pair"><input id="pGapMin" type="number" value="120" step="10" aria-label="最短間隔"><input id="pGapMax" type="number" value="700" step="10" aria-label="最長間隔"></span></label>
-              <label>前後靜默 ms<input id="pQuiet" type="number" value="600" step="50"></label>
-            </div>
-          </section>
           <section class="card help" aria-labelledby="helph" style="gap:6px">
             <h2 id="helph" style="color:var(--text)">操作</h2>
             <span>拖曳 = 放大 · 滾輪 = 縮放 · <kbd>←</kbd><kbd>→</kbd> 平移 · <kbd>Esc</kbd> 看全部</span>
-            <span class="dtap"><kbd>Shift</kbd>+拖曳 = 標一段「故意雙踏」· <kbd>Ctrl</kbd>+拖曳 = 標「誤判」（確認不是故意的）· <kbd>Alt</kbd>+拖曳 = 標「不確定」（分析時排除）</span>
-            <span class="dtap">只點擊（不拖曳）= 套用最近候選的範圍；附近沒候選就取 0.8 秒內的脈衝，再沒有就取前後 0.5 秒</span>
-            <span class="dtap">游標停在圖上按 <kbd>M</kbd> 故意 / <kbd>X</kbd> 誤判 / <kbd>N</kbd> 不確定 / <kbd>D</kbd> 刪掉游標下的標記</span>
-            <span class="dtap">標記存在瀏覽器裡（每個檔各自一份）；匯出的 <span class="mono">_marks.csv</span> 跟檔案一起拖進來會自動匯入</span>
             <span>淡紅底 = 該圖資料來源當時斷訊，數值不可信</span>
           </section>
         </aside>
@@ -673,8 +630,6 @@ details.card > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const STD = document.documentElement.dataset.edition === "std";   // standard edition: double-tap marking / scenes / candidates off
-if (STD) $("tab-timeline").textContent = "時間軸";
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const hx = (v, w) => v.toString(16).toUpperCase().padStart(w, "0");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -783,7 +738,7 @@ const SIG_DEFS = {
   fault: ["驅動器 Fault", "bit"], warn: ["驅動器 Warning", "bit"], drvTemp: ["驅動器溫度", "°C"], motTemp: ["馬達溫度", "°C"],
   hmiAss: ["儀表段位", ""], hmiBcast: ["儀表廣播指令", ""], hmiSwitch: ["儀表開關指令", ""], hmiMode: ["儀表模式", ""],
   rec: ["REC 接收錯誤計數", ""], tec: ["TEC 傳送錯誤計數", ""], fps: ["每秒封包數", "fps"],
-  elecPow: ["驅動器電功率 V×I", "W"], ridePow: ["騎士功率（雙踏用扭力×踏頻）", "W"],
+  elecPow: ["驅動器電功率 V×I", "W"], ridePow: ["騎士功率（扭力×踏頻補正）", "W"],
   gpsSpd: ["GPS 車速", "km/h"], spdDiff: ["車速差（控制器 − GPS）", "km/h"], gpsAlt: ["GPS 海拔", "m"], gpsGrade: ["坡度（GPS）", "%"],
   gpsDist: ["累計距離（GPS）", "km"], gpsHdg: ["行進方向（GPS）", "°"], gpsAcc: ["GPS 精度", "m"], gpsLat: ["緯度", "°"], gpsLon: ["經度", "°"],
 };
@@ -1410,9 +1365,6 @@ function renderVerdicts() {
     add(miss ? "warn" : nm ? "ok" : "na", "S2 事件標記", nm ? `${nm} 個標記` : "沒有按 S2",
       (miss ? `#END marks=${kv.marks}，檔案裡讀到 ${nm} 個（最後一段可能沒寫進卡）<br>` : "") + (nm ? "時間軸頁右側「S2 事件標記」可跳過去" : "這次錄製騎士沒有按 S2"));
   }
-  const tr = S.sig.trqAD;
-  if (!STD) add(tr ? "ok" : "na", "雙踏分析", tr ? `候選 ${S.pairs.length} 個` : "沒有扭力資料",
-    tr ? `扭力 ${tr.t.length.toLocaleString()} 筆 · 脈衝 ${S.pulses.length} 個 · 已標記 ${S.marks.filter((m) => m.type === 1).length} 個` + (S.pairs.some((p) => p.stale) ? ` · ${S.pairs.filter((p) => p.stale).length} 個在感測器斷訊時段` : "") : "這個檔沒有塔基扭力感測器（TORG8B / LDS）");
   $("verdicts").innerHTML = V.join("");
 }
 
@@ -1664,188 +1616,12 @@ function renderBatteries() {
   }
 }
 
-// ================= torque / double tap =================
-function detect() {
-  const off = +$("pOff").value, k = +$("pK").value, on = +$("pOn").value, offN = +$("pOffN").value;
-  const gmin = +$("pGapMin").value / 1000, gmax = +$("pGapMax").value / 1000, quiet = +$("pQuiet").value / 1000;
-  S.pulses = []; S.pairs = [];
+// ================= torque =================
+function deriveTorque() {
   const a = S.sig.trqAD; if (!a) { delete S.sig.trqN; return; }
+  const off = 145, k = 0.3;   // torque zero (AD), N per count
   const n = sig("trqN"); n.src = a.src; n.t = a.t; n.v = a.v.map((x) => S.lds ? x * k : Math.max(0, x - off) * k);
-  const t = n.t, N = n.v, P = [];
-  let act = false, p = null;
-  for (let i = 0; i < t.length; i++) {
-    if (!act && N[i] >= on) { act = true; p = { i0: i, t0: t[i], peak: N[i], tp: t[i] }; }
-    else if (act) { if (N[i] > p.peak) { p.peak = N[i]; p.tp = t[i]; } if (N[i] <= offN) { p.t1 = t[i]; p.i1 = i; P.push(p); act = false; } }
-  }
-  S.pulses = P;
-  const cad = S.sig.cadCum, cadAt = (tt) => { if (!cad) return 0; let lo = 0, hi = cad.t.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (cad.t[m] <= tt) lo = m; else hi = m - 1; } return cad.v[lo]; };
-  const gaps = (S.health && S.health.thrBy[a.src]) ? S.health.thrBy[a.src].gaps : [];
-  for (let j = 0; j + 1 < P.length; j++) {
-    const x = P[j], y = P[j + 1], gap = y.tp - x.tp;
-    const before = j === 0 ? Infinity : x.t0 - P[j - 1].t1, after = j + 2 < P.length ? P[j + 2].t0 - y.t1 : Infinity;
-    if (gap >= gmin && gap <= gmax && before >= quiet && after >= quiet) {
-      const stale = gaps.some((g) => g.b > x.t0 - quiet && g.a < y.t1 + quiet);
-      S.pairs.push({ t0: x.t0, t1: y.t1, gap, pk1: x.peak, pk2: y.peak, dCad: cadAt(y.t1) - cadAt(x.t0), stale });
-      j++;
-    }
-  }
 }
-// ---- range marks: { t0, t1 (s), type, note }; type numbers are part of the marks CSV ----
-const MARK_TYPES = { 1: "故意雙踏", 2: "不確定", 3: "誤判" };
-// Scene segments { t0, t1, scene }; tap:true = double taps are expected in this scene.
-const SCENES = [
-  { id: "stand_tap", label: "原地雙踏", tap: true, color: "rgba(220,38,38,.55)" },
-  { id: "stand_other", label: "原地單踏/誤觸", tap: false, color: "rgba(100,116,139,.6)" },
-  { id: "ride", label: "正常騎乘", tap: false, color: "rgba(22,163,74,.55)" },
-  { id: "start", label: "起步", tap: false, color: "rgba(8,145,178,.55)" },
-  { id: "climb", label: "上坡", tap: false, color: "rgba(147,51,234,.5)" },
-  { id: "ride_tap", label: "騎乘中雙踏", tap: true, color: "rgba(234,88,12,.6)" },
-  { id: "other", label: "其他", tap: false, color: "rgba(148,163,184,.5)" },
-];
-const sceneOf = (id) => SCENES.find((s) => s.id === id) || SCENES[SCENES.length - 1];
-$("segScene").innerHTML = SCENES.map((s) => `<option value="${s.id}">${s.label}</option>`).join("");
-const overlaps = (a0, a1, b0, b1) => a0 <= b1 && b0 <= a1;
-const midIn = (p, m) => { const c = (p.t0 + p.t1) / 2; return c >= m.t0 && c <= m.t1; };
-
-// Click / key without drag: snap to the nearest candidate pair (within 1 s), else to the
-// pulses within 0.8 s (a double tap the detector missed), else +/- 0.5 s.
-function snapRange(t) {
-  let best = null, bd = 1.0;
-  for (const p of S.pairs) { const d = t < p.t0 ? p.t0 - t : t > p.t1 ? t - p.t1 : 0; if (d <= bd) { bd = d; best = p; } }
-  if (best) return [best.t0 - 0.05, best.t1 + 0.05];
-  const near = S.pulses.filter((p) => p.t1 >= t - 0.8 && p.t0 <= t + 0.8);
-  if (near.length) return [Math.min(...near.map((p) => p.t0)) - 0.05, Math.max(...near.map((p) => p.t1)) + 0.05];
-  return [t - 0.5, t + 0.5];
-}
-function addMark(t0, t1, type) {
-  if (!S.sig.trqN || !isFinite(t0) || !isFinite(t1)) return;
-  if (t1 < t0) [t0, t1] = [t1, t0];
-  if (S.marks.some((m) => m.type === type && Math.abs(m.t0 - t0) < 0.02 && Math.abs(m.t1 - t1) < 0.02)) return;
-  S.marks.push({ t0: +t0.toFixed(3), t1: +t1.toFixed(3), type, note: "" });
-  S.marks.sort((a, b) => a.t0 - b.t0);
-  marksChanged();
-}
-// drop identical marks / segments (files exported by trq_viewer.html before its triple-mark fix)
-function dedupe() {
-  const key = (m) => `${m.type ?? m.scene}|${(+m.t0).toFixed(2)}|${(+m.t1).toFixed(2)}`;
-  const uniq = (arr) => arr.filter((m, i) => arr.findIndex((x) => key(x) === key(m)) === i);
-  S.marks = uniq(S.marks).sort((a, b) => a.t0 - b.t0);
-  S.segs = uniq(S.segs).sort((a, b) => a.t0 - b.t0);
-}
-function markAt(t) { return S.marks.findIndex((m) => t >= m.t0 && t <= m.t1); }
-
-// Status of each candidate: tp = inside a 故意雙踏 mark, unsure = inside a 不確定 mark,
-// fp = inside a 誤判 mark, open = not covered by any mark (counted as fp, worth a look).
-function classify() {
-  const res = S.pairs.map((p) => {
-    const m = S.marks.filter((x) => midIn(p, x)), seg = S.segs.find((s) => midIn(p, s));
-    const st = m.some((x) => x.type === 1) ? "tp" : m.some((x) => x.type === 2) ? "unsure" : m.some((x) => x.type === 3) ? "fp" : "open";
-    return { p, st, seg };
-  });
-  const tapMarks = S.marks.filter((m) => m.type === 1);
-  return { res, tapMarks, missed: tapMarks.filter((m) => !S.pairs.some((p) => midIn(p, m))) };
-}
-function marksChanged() { saveMarks(); renderMarks(); redraw(); }
-
-const storeKey = () => "toolrmarks2:" + S.name + ":" + S.rows;
-function saveMarks() { try { localStorage.setItem(storeKey(), JSON.stringify({ marks: S.marks, segs: S.segs })); } catch (e) {} }
-// needs S.pairs (old point marks are snapped to ranges), so call after detect()
-function loadMarks() {
-  S.marks = []; S.segs = [];
-  if (STD) return;
-  try {
-    const v = JSON.parse(localStorage.getItem(storeKey()) || localStorage.getItem("trqmarks2:" + S.name + ":" + S.rows) || "null");
-    if (v) { S.marks = v.marks || []; S.segs = v.segs || []; dedupe(); return; }
-    // previous analyzer / trq_viewer stored point marks {t (ms), type 1|2}
-    const old = JSON.parse(localStorage.getItem("toolrmarks:" + S.name + ":" + S.rows) || localStorage.getItem("trqmarks:" + S.name + ":" + S.rows) || "[]");
-    for (const m of old) { const [a, b] = snapRange(m.t / 1000); S.marks.push({ t0: +a.toFixed(3), t1: +b.toFixed(3), type: m.type === 1 ? 1 : 2, note: m.note || "" }); }
-    dedupe();
-  } catch (e) {}
-}
-
-function renderMarks() {
-  const tb = $("marks"); tb.innerHTML = "";
-  S.marks.forEach((m, i) => {
-    const ps = S.pairs.filter((p) => midIn(p, m));
-    const cand = ps.length ? `<span class="${m.type === 1 ? "yes" : "no"}">有 ${Math.round(ps[0].gap * 1000)}ms</span>` : m.type === 1 ? `<span class="bad">漏抓</span>` : `<span class="no">無</span>`;
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td><span class="tag t${m.type}" data-go="${i}" title="跳過去">${MARK_TYPES[m.type]}</span></td>
-      <td><input type="number" step="0.01" data-i="${i}" data-k="t0" value="${m.t0.toFixed(2)}" aria-label="開始 s"></td>
-      <td><input type="number" step="0.01" data-i="${i}" data-k="t1" value="${m.t1.toFixed(2)}" aria-label="結束 s"></td>
-      <td>${cand}</td>
-      <td><input type="text" data-i="${i}" data-k="note" value="${esc(m.note || "")}" placeholder="備註"></td>
-      <td><button data-del="${i}" title="刪除">✕</button></td>`;
-    tb.appendChild(tr);
-  });
-  $("markcount").textContent = `(${S.marks.length})`;
-  renderSegs(); renderTapSummary();
-}
-$("marks").addEventListener("click", (e) => {
-  const g = e.target.closest("[data-go]"); if (g) { const m = S.marks[+g.dataset.go], c = (m.t0 + m.t1) / 2; zoomTo(c - 3, c + 3); }
-  const d = e.target.closest("button[data-del]"); if (d) { S.marks.splice(+d.dataset.del, 1); marksChanged(); }
-});
-$("marks").addEventListener("change", (e) => {
-  const el = e.target, i = el.dataset.i; if (i === undefined) return;
-  const m = S.marks[+i];
-  if (el.dataset.k === "note") m.note = el.value;
-  else { m[el.dataset.k] = +(+el.value).toFixed(3); if (m.t1 < m.t0) [m.t0, m.t1] = [m.t1, m.t0]; S.marks.sort((a, b) => a.t0 - b.t0); }
-  marksChanged();
-});
-
-function renderSegs() {
-  const tb = $("segs"); tb.innerHTML = "";
-  S.segs.forEach((s, i) => {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td><select data-s="${i}" data-k="scene" aria-label="情境">${SCENES.map((x) => `<option value="${x.id}"${x.id === s.scene ? " selected" : ""}>${x.label}</option>`).join("")}</select></td>
-      <td><input type="number" step="0.1" data-s="${i}" data-k="t0" value="${s.t0.toFixed(1)}" aria-label="開始 s"></td>
-      <td><input type="number" step="0.1" data-s="${i}" data-k="t1" value="${s.t1.toFixed(1)}" aria-label="結束 s"></td>
-      <td><button data-sdel="${i}" title="刪除">✕</button></td>`;
-    tb.appendChild(tr);
-  });
-  $("segcount").textContent = `(${S.segs.length})`;
-}
-$("segAdd").onclick = () => {
-  const c = S && S.charts[0]; if (!c || !S.sig.trqN) return;
-  S.segs.push({ t0: +c.scales.x.min.toFixed(1), t1: +c.scales.x.max.toFixed(1), scene: $("segScene").value });
-  S.segs.sort((a, b) => a.t0 - b.t0);
-  marksChanged();
-};
-$("segs").addEventListener("change", (e) => {
-  const el = e.target, i = el.dataset.s; if (i === undefined) return;
-  const s = S.segs[+i];
-  if (el.dataset.k === "scene") s.scene = el.value;
-  else { s[el.dataset.k] = +(+el.value).toFixed(1); if (s.t1 < s.t0) [s.t0, s.t1] = [s.t1, s.t0]; }
-  marksChanged();
-});
-$("segs").addEventListener("click", (e) => { const d = e.target.closest("button[data-sdel]"); if (d) { S.segs.splice(+d.dataset.sdel, 1); marksChanged(); } });
-
-function renderTapSummary() {
-  if (!S.sig.trqN) { $("summary").innerHTML = "這個檔沒有扭力資料，不能做雙踏標記。"; return; }
-  const { res, tapMarks, missed } = classify();
-  const tp = res.filter((r) => r.st === "tp").length, fpMarked = res.filter((r) => r.st === "fp").length, unsure = res.filter((r) => r.st === "unsure").length;
-  const open = res.filter((r) => r.st === "open"), openInTap = open.filter((r) => r.seg && sceneOf(r.seg.scene).tap).length;
-  const fp = fpMarked + open.length - openInTap;
-  let h = `候選 <b>${res.length}</b> 個：猜對 <b class="yes">${tp}</b>、誤判 <b class="${fp ? "bad" : ""}">${fp}</b>`
-    + `（你標「誤判」${fpMarked}、沒標到 ${open.length - openInTap}）、不確定 ${unsure}<br>`
-    + `你標的故意雙踏 <b>${tapMarks.length}</b> 個：抓到 <b class="yes">${tapMarks.length - missed.length}</b>、漏抓 <b class="${missed.length ? "bad" : ""}">${missed.length}</b>`;
-  const scenes = [...new Set(S.segs.map((s) => s.scene))];
-  if (scenes.length) h += "<br>" + scenes.map((id) => {
-    const g = res.filter((r) => r.seg && r.seg.scene === id), bad = g.filter((r) => r.st === "fp" || (r.st === "open" && !sceneOf(id).tap)).length;
-    return `${esc(sceneOf(id).label)}：候選 ${g.length}、誤判 ${bad}`;
-  }).join(" · ");
-  if (openInTap) h += `<div class="notewarn">「雙踏」情境裡有 ${openInTap} 個候選沒被標記：如果是你故意踩的，請補標「故意雙踏」，不然會被算成誤判。用「下一個未檢查」跳過去。</div>`;
-  if (missed.length) h += `<div class="notewarn">有 ${missed.length} 個故意雙踏沒被抓到（漏抓）：通常代表門檻太嚴，trq_analyze.py 會用那段波形找原因。</div>`;
-  $("summary").innerHTML = h;
-}
-
-// marks CSV: start_s,end_s,type,label,note (type 1/2/3 = mark, S = scene segment, label = scene id)
-$("exportMarks").onclick = () => {
-  if (!S) return;
-  let out = "start_s,end_s,type,label,note\r\n";
-  for (const s of S.segs) out += `${s.t0.toFixed(3)},${s.t1.toFixed(3)},S,${s.scene},${q(sceneOf(s.scene).label)}\r\n`;
-  for (const m of S.marks) out += `${m.t0.toFixed(3)},${m.t1.toFixed(3)},${m.type},${MARK_TYPES[m.type]},${q(m.note || "")}\r\n`;
-  download(S.name.replace(/\.csv$/i, "") + "_marks.csv", out);
-};
 function splitCSV(L) {
   const out = []; let cur = "", qt = false;
   for (let i = 0; i < L.length; i++) {
@@ -1858,23 +1634,6 @@ function splitCSV(L) {
   out.push(cur);
   return out;
 }
-// also reads the old point format t_ms,type,label,note (snapped like a click)
-function importMarks(text) {
-  const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter(Boolean);
-  if (!lines.length) return;
-  const head = splitCSV(lines[0]);
-  for (const L of lines.slice(1)) {
-    const c = splitCSV(L);
-    if (head[0] === "t_ms") { const [a, b] = snapRange(+c[0] / 1000); S.marks.push({ t0: +a.toFixed(3), t1: +b.toFixed(3), type: c[1] === "1" ? 1 : 2, note: c[3] || "" }); }
-    else if (c[2] === "S") S.segs.push({ t0: +c[0], t1: +c[1], scene: c[3] });
-    else if (MARK_TYPES[c[2]]) S.marks.push({ t0: +c[0], t1: +c[1], type: +c[2], note: c[4] || "" });
-  }
-  dedupe();
-  marksChanged();
-}
-$("importMarks").onchange = async (e) => { const f = e.target.files[0]; if (f && S) importMarks(await f.text()); e.target.value = ""; };
-$("clearMarks").onclick = () => { if (S && confirm("清除這個檔案的全部標記和情境區段？")) { S.marks = []; S.segs = []; marksChanged(); } };
-
 
 // ================= charts =================
 // Merge series with different timestamps: union of times; each value is held from its
@@ -1926,60 +1685,25 @@ function bandsPlugin(opt) {
     const { ctx } = u, { top, height } = u.bbox, xmin = u.scales.x.min, xmax = u.scales.x.max, X = (v) => u.valToPos(v, "x", true);
     ctx.save();
     if (opt.stale) { ctx.fillStyle = css("--stale"); for (const [a, b] of opt.stale) if (b >= xmin && a <= xmax) ctx.fillRect(X(a), top, Math.max(2, X(b) - X(a)), height); }
-    if (opt.pulses) {
-      ctx.fillStyle = css("--pulse"); for (const p of S.pulses) if (p.t1 >= xmin && p.t0 <= xmax) ctx.fillRect(X(p.t0), top, Math.max(1, X(p.t1) - X(p.t0)), height);
-      ctx.fillStyle = css("--pair"); for (const p of S.pairs) if (p.t1 >= xmin && p.t0 <= xmax) ctx.fillRect(X(p.t0), top, Math.max(2, X(p.t1) - X(p.t0)), height);
-    }
-    const dpr = devicePixelRatio;
-    ctx.lineWidth = 1.5 * dpr;
-    for (const m of S.marks) {
-      if (!overlaps(m.t0, m.t1, xmin, xmax)) continue;
-      const a = X(m.t0), w = Math.max(2 * dpr, X(m.t1) - a);
-      ctx.fillStyle = css("--m" + m.type); ctx.fillRect(a, top, w, height);
-      ctx.strokeStyle = css(m.type === 1 ? "--mark" : m.type === 2 ? "--mark2" : "--mark3"); ctx.strokeRect(a, top, w, height);
-    }
-    // scene segments: strip along the top (labelled on the torque lane)
-    const sh = (opt.segLabels ? 14 : 5) * dpr;
-    for (const s of S.segs) {
-      if (!overlaps(s.t0, s.t1, xmin, xmax)) continue;
-      const a = Math.max(X(s.t0), u.bbox.left), b = Math.min(X(s.t1), u.bbox.left + u.bbox.width);
-      ctx.fillStyle = sceneOf(s.scene).color; ctx.fillRect(a, top, Math.max(2, b - a), sh);
-      if (opt.segLabels && b - a > 40 * dpr) {
-        ctx.fillStyle = "#fff"; ctx.font = `${11 * dpr}px 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif`; ctx.textBaseline = "middle";
-        ctx.fillText(sceneOf(s.scene).label, a + 4 * dpr, top + sh / 2);
-      }
-    }
     ctx.restore();
     drawRideMarks(u, !!opt.rideLabels);
   } } };
 }
-// Plain drag zooms. With torque data, Shift / Ctrl / Alt + drag on a signal lane makes a range
-// mark (1 故意雙踏 / 3 誤判 / 2 不確定); the same modifiers with a click (no drag) snap a mark
-// to the nearest candidate.
-const modType = (e) => (e.shiftKey ? 1 : e.ctrlKey || e.metaKey ? 3 : e.altKey ? 2 : 0);
-function interactPlugin(canMark) {
+// Plain drag zooms.
+function interactPlugin() {
   return { hooks: { ready: (u) => {
     u.over.addEventListener("wheel", (e) => { e.preventDefault(); const xv = u.posToVal(e.offsetX, "x"), { min, max } = u.scales.x, f = e.deltaY < 0 ? 0.75 : 1 / 0.75; zoomTo(xv - (xv - min) * f, xv + (max - xv) * f); }, { passive: false });
-    let down = null;
-    u.over.addEventListener("mousedown", (e) => { down = [e.clientX, e.clientY]; S.dragSrc = u; S.dragMod = canMark && S.sig.trqN ? modType(e) : 0; });
-    u.over.addEventListener("click", (e) => {
-      if (!canMark || !S.sig.trqN || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 3) return;
-      const type = modType(e); if (!type) return;
-      e.preventDefault();
-      const [a, b] = snapRange(u.posToVal(e.offsetX, "x")); addMark(a, b, type);
-    });
+    u.over.addEventListener("mousedown", () => { S.dragSrc = u; });
     u.over.addEventListener("contextmenu", (e) => { if (e.ctrlKey) e.preventDefault(); });
     u.over.addEventListener("dblclick", () => zoomWin(0));
-    u.over.addEventListener("mouseenter", () => { S.cursorChart = canMark ? u : null; });
   }, setSelect: (u) => {
     const { left, width } = u.select;
     if (width < 3) return;
     const a = u.posToVal(left, "x"), b = u.posToVal(left + width, "x");
     u.setSelect({ left: 0, width: 0, top: 0, height: 0 }, false);
-    // the cursor sync mirrors the selection to the other charts: act only on the chart the
-    // drag started on (otherwise one drag makes a mark per lane)
+    // the cursor sync mirrors the selection to the other charts: act only on the chart the drag started on
     if (S.dragSrc && u !== S.dragSrc) return;
-    if (S.dragMod) addMark(a, b, S.dragMod); else zoomTo(a, b);
+    zoomTo(a, b);
   } } };
 }
 const W = () => Math.max(200, $("charts").clientWidth - 4);   // no 320 floor: a phone card is ~300 px and the chart stuck out of it
@@ -2137,9 +1861,9 @@ function build() {
   S.lanes.forEach((k, li) => {
     const built = buildData([k]); if (!built) return;
     const s = S.sig[k], isTrq = k === "trqN";
-    title(s.label + (s.unit && s.unit !== "bit" ? "（" + s.unit + "）" : "") + (isTrq && !STD ? " · Shift / Ctrl / Alt + 拖曳或點擊 = 標記" : "") + (BIT_KEYS.test(k) ? " · 位元名稱見事件表" : ""));
+    title(s.label + (s.unit && s.unit !== "bit" ? "（" + s.unit + "）" : "") + (BIT_KEYS.test(k) ? " · 位元名稱見事件表" : ""));
     const step = STEP_KEYS.test(k);
-    const u = new uPlot(Object.assign(common(isTrq ? 240 : 160, [bandsPlugin({ stale: staleOf(built.sers), pulses: isTrq && !STD, segLabels: isTrq && !STD, rideLabels: true }), interactPlugin(!STD)]), {
+    const u = new uPlot(Object.assign(common(isTrq ? 240 : 160, [bandsPlugin({ stale: staleOf(built.sers), rideLabels: true }), interactPlugin()]), {
       series: [{ label: "t s", value: (u2, v) => v == null ? "-" : v.toFixed(3) },
         { label: s.label, stroke: css(COLORS[li % COLORS.length]), width: 1.4, spanGaps: false, fill: isTrq ? null : undefined,
           paths: step ? uPlot.paths.stepped({ align: 1 }) : undefined,
@@ -2157,7 +1881,7 @@ function build() {
   if (o) {
     S.ov = new uPlot({ width: W(), height: 64, legend: { show: false }, cursor: { show: false, drag: { x: false, y: false } }, scales: { x: { time: false } },
       series: [{}, { stroke: css("--c1"), width: 1 }], axes: [{ stroke: css("--muted"), grid: { show: false }, size: 22, font: "11px 'IBM Plex Mono', Consolas, monospace" }, { show: false }],
-      plugins: [bandsPlugin({ pulses: true }), { hooks: {
+      plugins: [bandsPlugin({}), { hooks: {
         draw: (u) => { const c = S.charts[0]; if (!c) return; const { ctx } = u, { top, height } = u.bbox, a = u.valToPos(c.scales.x.min, "x", true), b = u.valToPos(c.scales.x.max, "x", true);
           ctx.save(); ctx.strokeStyle = css("--text"); ctx.lineWidth = 1.5 * devicePixelRatio; ctx.strokeRect(a, top, Math.max(2, b - a), height); ctx.restore(); },
         ready: (u) => u.over.addEventListener("click", (e) => { const c = S.charts[0], w = c.scales.x.max - c.scales.x.min, xv = u.posToVal(e.offsetX, "x"); zoomTo(xv - w / 2, xv + w / 2); }),
@@ -2271,24 +1995,12 @@ $("prevRide").onclick = () => rideJump(-1); $("nextRide").onclick = () => rideJu
 
 document.querySelectorAll("#nav [data-win]").forEach((b) => (b.onclick = () => zoomWin(+b.dataset.win)));
 $("prev").onclick = () => pan(-0.8); $("next").onclick = () => pan(0.8);
-$("prevPair").onclick = () => jumpTo(S.pairs, -1); $("nextPair").onclick = () => jumpTo(S.pairs, 1);
 $("nextGap").onclick = () => jumpTo(gapList(), 1);
-$("nextOpen").onclick = () => {
-  if (!S || !S.pairs.length) return;
-  const open = classify().res.filter((r) => r.st === "open").map((r) => r.p);
-  if (!jumpTo(open, 1) && !jumpTo(open, -1)) alert("所有候選都已經被標記蓋到了。");
-};
 document.addEventListener("keydown", (e) => {
   if (!S || !S.charts.length || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $("panel-timeline").hidden) return;
   if (e.key === "ArrowLeft") pan(-0.5); else if (e.key === "ArrowRight") pan(0.5); else if (e.key === "Escape" || e.key === "0") zoomWin(0);
   else if (e.key === "+") { const c = S.charts[0]; const w = c.scales.x.max - c.scales.x.min; zoomWin(w / 2); }
   else if (e.key === "-") { const c = S.charts[0]; const w = c.scales.x.max - c.scales.x.min; zoomWin(w * 2); }
-  else if (!STD && /^[mMxXnNdD]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    const u = S.cursorChart; if (!u || !S.sig.trqN || u.cursor.left == null || u.cursor.left < 0) return;
-    const t = u.posToVal(u.cursor.left, "x"), k = e.key.toLowerCase();
-    if (k === "d") { const i = markAt(t); if (i >= 0) { S.marks.splice(i, 1); marksChanged(); } return; }
-    const [a, b] = snapRange(t); addMark(a, b, { m: 1, x: 3, n: 2 }[k]);
-  }
 });
 
 // ================= GPS track =================
@@ -2662,13 +2374,13 @@ function rideGroups(a, b, x) {
     pm && r("最大騎士功率", fx(pm.v, 0), "W", go(pm.t)),
     r("平均電動機功率", motMv ? fx(motMv.avg, 0) : null, "W", { e: "移動中 · 電壓 × 電流" }),
     r("人力占比", share != null ? fx(share, 0) : null, "%", { e: "騎士 ÷（騎士 + 電動機）" }),
-  ], rp || motMv ? (pk === "ridePow" ? "騎士功率是控制器回報的踩踏功率，雙踏加速時控制器把它固定成 400 W（電池燈號用），那段改用踏板扭力 × 踏頻（平滑方式和控制器相同）。" : "騎士功率是控制器回報的踩踏功率。") + "電動機功率 = 驅動器電壓 × 電池電流（馬達吃進去的電功率）。調整後騎士功率 = 30 秒移動平均的四次方平均再開四次方根，起伏大的騎乘會比平均高，較接近實際體感的強度。燃燒卡路里用騎士做的功估算（人體效率約 24%，1 kJ ≈ 1 kcal）。" : "");
+  ], rp || motMv ? (pk === "ridePow" ? "騎士功率是控制器回報的踩踏功率，回報值不是實際功率的時段改用踏板扭力 × 踏頻。" : "騎士功率是控制器回報的踩踏功率。") + "電動機功率 = 驅動器電壓 × 電池電流（馬達吃進去的電功率）。調整後騎士功率 = 30 秒移動平均的四次方平均再開四次方根，起伏大的騎乘會比平均高，較接近實際體感的強度。燃燒卡路里用騎士做的功估算（人體效率約 24%，1 kJ ≈ 1 kcal）。" : "");
   if (rp) {
     const B = [[30, "30 秒"], [60, "1 分鐘"], [300, "5 分鐘"], [1200, "20 分鐘"]].map(([n, lb]) => { const m = bestAvg(rp, n); return m && { n, lb, ...m }; }).filter(Boolean);
     const top = B.length ? B[0].w : 0;
     g("最大功率", B.map((m) => r(m.lb + "騎士最大功率", fx(m.w, 0), "W", { t: [t0 + m.at, t0 + m.at + m.n], bar: top > 0 ? m.w / top : 0 })), "每個時間長度內，騎士平均功率最高的一段。點一下，時間軸跳到那一段。");
   }
-  if (x.assist) g("助力段位", x.assist.map((y) => r(y.lv === "5" && pk === "ridePow" ? "雙踏加速（5 段）" : `${y.lv} 段`, fx(y.pct, 0), "%", { bar: y.pct / 100 })), "移動中各段位用的時間比例");
+  if (x.assist) g("助力段位", x.assist.map((y) => r(`${y.lv} 段`, fx(y.pct, 0), "%", { bar: y.pct / 100 })), "移動中各段位用的時間比例");
   const wh = x.pw ? (x.pw.avg * x.pw.w) / 3600 : null;
   g("能耗", [
     r("驅動器電能", wh != null ? fx(wh, 1) : null, "Wh", { e: "∫ 電壓 × 電流" }),
@@ -3205,7 +2917,7 @@ function renderRide() {
   // (c) 各段位用了多久 (moving time only)
   const A = R && R.assist;
   $("rideLvCard").hidden = !A;
-  $("rideLv").innerHTML = A ? A.map((y) => `<div class="lvrow"><span>${y.lv === "5" && has("ridePow") ? "雙踏加速（5 段）" : esc(y.lv) + " 段"}</span>` +
+  $("rideLv").innerHTML = A ? A.map((y) => `<div class="lvrow"><span>${esc(y.lv)} 段</span>` +
     `<span class="lvbar" aria-hidden="true"><i style="width:${y.pct.toFixed(1)}%"></i></span><span class="mono">${fmtDur(y.w)} · ${fx(y.pct, 0)} %</span></div>`).join("") : "";
   // (d) 這趟的曲線: speed, pedal + motor power, altitude; a lane without data is left out
   const sp = has("spd") ? "spd" : has("gpsSpd") ? "gpsSpd" : null, pk = has("ridePow") ? "ridePow" : has("pedPow") ? "pedPow" : null;
@@ -3530,10 +3242,10 @@ function renderFileInfo() {
 function refreshAll(keepView) {
   const c = S.charts[0], a = c && c.scales.x.min, b = c && c.scales.x.max;
   if (S.kind === "RAW") analyzeHealth();
-  renderFileInfo(); faultEvents(); detect(); renderSummary(); renderAvg(); renderVerdicts(); renderNodes(); renderFaults(); renderErrors(); renderBatteries(); renderChips(); build(); buildSide(); renderMarks(); renderRideMarks(); renderGpsPanel(); renderRide();
+  renderFileInfo(); faultEvents(); deriveTorque(); renderSummary(); renderAvg(); renderVerdicts(); renderNodes(); renderFaults(); renderErrors(); renderBatteries(); renderChips(); build(); buildSide(); renderRideMarks(); renderGpsPanel(); renderRide();
   if (keepView && a != null) zoomTo(a, b);
 }
-["pGap", "pOff", "pK", "pOn", "pOffN", "pGapMin", "pGapMax", "pQuiet"].forEach((id) => $(id).addEventListener("change", () => { if (S) refreshAll(true); }));
+$("pGap").addEventListener("change", () => { if (S) refreshAll(true); });
 let rT; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => { if (!S) return; for (const c of S.charts) c.setSize({ width: W(), height: c.height }); if (S.ov) S.ov.setSize({ width: W(), height: 64 }); buildSide(); for (const m of MAPS) m.draw(); rideCharts(); }, 150); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (S) refreshAll(true); });
 
@@ -3542,9 +3254,7 @@ async function loadFile(f) { return loadFiles([f]); }
 function deriveCan() {
   const c = S.sig.cur;
   if (c && S.sig.volt && !S.sig.elecPow) for (let i = 0; i < c.t.length; i++) { const v = valAt("volt", c.t[i], 1); if (v != null) put("elecPow", c.src, c.t[i], v * c.v[i]); }
-  // During a double-tap boost (level 5) the controller forces PedPower to 400 W for the battery LED; the rider's
-  // power there is pedal torque x cadence, smoothed like PedPower (2.5 s time constant fits it within ~10 W on
-  // real rides). Only made when the log has such samples, the ride data then use it.
+  // Rider power from pedal torque x cadence where the reported value is a fixed placeholder (2.5 s smoothing).
   const p = S.sig.pedPow;
   if (!p || !S.sig.pedTorq || !S.sig.pedCade || S.sig.ridePow || !p.v.includes(400)) return;
   let y = 0;
@@ -3569,7 +3279,6 @@ async function loadFiles(fl) {
   fl = Array.from(fl);   // a FileList is emptied when the input is reset, which happens before the await below
   const js = fl.filter((f) => /\.json$/i.test(f.name));
   const qcN = js.length ? await loadQcFiles(js) : 0;
-  const mk = Array.from(fl).filter((f) => /_marks\.csv$/i.test(f.name));
   fl = Array.from(fl).filter((f) => !/_marks\.csv$/i.test(f.name) && !/\.json$/i.test(f.name));
   if (!fl.length && qcN) {   // reports alone: the 產線 view (with the RAW already open, if any)
     $("drop").hidden = true; $("report").hidden = false; $("tabs").hidden = false; $("viewRow").hidden = false;
@@ -3577,7 +3286,7 @@ async function loadFiles(fl) {
     setView("qc", { tab: QC.reports.length > 1 ? "qcsum" : "qcone" });
     return;
   }
-  if (!fl.length) { if (S && S.sig.trqN && !STD) for (const f of mk) importMarks(await f.text()); return; }
+  if (!fl.length) return;
   const all = await Promise.all(fl.map(async (f) => ({ text: await f.text(), name: f.name })));
   const infoT = all.filter((f) => isInfoName(f.name) || isInfoText(f.text)), infos = infoT.map((f) => parseInfo(f.text, f.name));
   const texts = all.filter((f) => !infoT.includes(f) && !/_PARAM\.txt$/i.test(f.name));   // _PARAM.txt: the App's Config dump, not a log
@@ -3609,15 +3318,13 @@ async function loadFiles(fl) {
   if (gps.length) try { attachGps(gps); } catch (e) { alert(e.message); }
   $("drop").hidden = true; $("report").hidden = false; $("tabs").hidden = false; $("viewRow").hidden = false; $("exportReport").disabled = false;
   if (S.kind === "RAW") analyzeHealth();
-  detect();                 // creates trqN, so the default lanes can include it
-  loadMarks();
+  deriveTorque();           // creates trqN, so the default lanes can include it
   S.lanes = loadLanes();
   showTab(VIEWS[VIEW][0]);   // a new file opens on the first tab of the view (工程: 總覽, as before)
   refreshAll(false);
   // opened together with its QC report (the App's 在分析頁開啟, or picked together): the 產線 view on that bike
   if (qcN) setView("qc", { tab: QC.reports.length > 1 ? "qcsum" : "qcone" });
   else if (VIEW === "qc") renderQc();
-  if (S.sig.trqN && !STD) for (const f of mk) importMarks(await f.text());
 }
 renderBits(); renderErrRef();
 ["hisFault", "hisWarn"].forEach((id) => $(id).addEventListener("input", renderHistory));
