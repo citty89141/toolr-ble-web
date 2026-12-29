@@ -478,6 +478,21 @@ export function createDemoBackend(getRole) {
       Object.assign(row, clone(patch));
       return { id };
     },
+    // issue_internal (policy issue_internal_staff_all): staff only; one row per issue
+    async saveIssueInternal(id, patch, exists) {
+      await tick();
+      if (!isStaff(me()) || !store.issues.some((x) => x.id === id)) {
+        if (exists) return null;
+        throw new Error('new row violates row-level security policy for table "issue_internal"');
+      }
+      for (const k of Object.keys(patch)) if (!['internal_ref', 'assignee_id'].includes(k)) throw new Error(`column ${k} does not exist`);
+      if (patch.assignee_id && !Object.values(store.members).some((m) => m.id === patch.assignee_id)) throw new Error('insert or update on table "issue_internal" violates foreign key constraint');
+      let row = store.issue_internal.find((r) => r.issue_id === id);
+      if (exists !== !!row) return null;
+      if (!row) store.issue_internal.push(row = { issue_id: id, internal_ref: null, assignee_id: null });
+      Object.assign(row, clone(patch));
+      return id;
+    },
     async addIssueNote(id, body) {
       await tick();
       const m = me();

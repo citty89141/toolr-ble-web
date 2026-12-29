@@ -2,7 +2,7 @@
 import { h, card, note, facts, badge, pill, extLink, fmtDateTime, clear } from './ui.js';
 import { issueRow } from './page-home.js';
 import { MAX_PHOTOS, photoPicker, photoViewer, sendPhotos } from './photos.js';
-import { isStaffMember, isIndividualIssue, ISSUE_STATUSES, statusLabel, issueReplyPatch, plainError } from './logic.js';
+import { isStaffMember, isIndividualIssue, ISSUE_STATUSES, statusLabel, issueReplyPatch, issueInternalPatch, assigneeLabel, INTERNAL_REF_MAX, plainError } from './logic.js';
 
 export async function issuesPage(ctx, route) {
   const id = route.parts[1];
@@ -33,6 +33,7 @@ async function detailPage(ctx, id) {
 
   async function load() {
     const i = await ctx.api.getIssue(id);
+    const people = staff && i ? await ctx.api.listAssignees() : [];
     if (!i) {
       fields = {};
       clear(root).append(card('找不到這筆回報', h('p', {}, '這筆回報不存在，或你沒有權限看。'), h('a', { class: 'btn', href: '#/issues' }, '回到我的回報')));
@@ -52,7 +53,7 @@ async function detailPage(ctx, id) {
         facts([
           ['車型', i.target_vehicle], ['控制器序號', i.target_sn], ['錯誤碼', (i.error_codes || []).join('、')],
           ['回報時韌體', i.reported_fw_version], ['症狀分類', i.category], ['使用情境', i.usage_scenario],
-          ['回報人', i.reporter_name], ['回報時間', fmtDateTime(i.created_at_utc)], ['問題編號（內部）', i.issue_internal?.internal_ref],
+          ['回報人', i.reporter_name], ['回報時間', fmtDateTime(i.created_at_utc)], ['問題編號（內部）', i.issue_internal?.internal_ref], ['負責人（內部）', staff ? assigneeLabel(i.issue_internal?.assignee_id, people) : null],
           ['回報方式', i.entry_path === 'ble' ? '連線帶入' : '自己選'],
         ]),
         links.length ? h('ul', { class: 'links' }, links.map((a) => h('li', {}, extLink(a.url, a.name || a.url)))) : null,
@@ -61,6 +62,7 @@ async function detailPage(ctx, id) {
       card('Endex 的回覆', reply.length ? reply.map((t) => h('p', {}, t)) : h('p', { class: 'muted' }, '還沒有回覆。')),
       ctx.api.canPhoto && (staff || i.reporter_id === ctx.member?.id) ? photosCard(i, pics.length) : null,
       staff ? replyCard(i) : null,
+      staff ? internalCard(i, people) : null,
       staff && i.internal_notes ? notesCard(i) : null,
       h('a', { class: 'btn block', href: '#/issues' }, '回到我的回報'),
     ].filter(Boolean));
@@ -81,8 +83,9 @@ async function detailPage(ctx, id) {
     }
     if (done.reload === false) { msg.append(note(done.text)); btn.disabled = false; return; }
     // keep what is typed in the other card
-    if (where === 'reply' && fields.note) keep.note = fields.note.value;
-    if (where === 'note' && fields.reply) keep.reply = fields.reply();
+    if (where !== 'note' && fields.note) keep.note = fields.note.value;
+    if (where !== 'reply' && fields.reply) keep.reply = fields.reply();
+    if (where !== 'internal' && fields.internal) keep.internal = fields.internal();
     flash = { where, text: done.text };
     try { await load(); } catch (e) {
       flash = null; keep = {};
@@ -130,6 +133,34 @@ async function detailPage(ctx, id) {
       h('label', { class: 'field' }, h('span', {}, '判斷'), judgment),
       h('label', { class: 'field' }, h('span', {}, '處理方式（要對方做什麼）'), handling),
       h('label', { class: 'field' }, h('span', {}, '修正版本'), fixed),
+      msg, h('div', { class: 'actions' }, save));
+  }
+
+  // 內部處理: internal problem id (e.g. CAN-020) and assignee, table issue_internal (staff only, never the reporter)
+  function internalCard(i, people) {
+    const cur = i.issue_internal || {};
+    const draft = keep.internal || {};
+    const ref = h('input', { id: 'issueRef', type: 'text', autocomplete: 'off', maxlength: INTERNAL_REF_MAX, placeholder: '例如 CAN-020（沒有就留空）',
+      value: draft.internal_ref !== undefined ? draft.internal_ref : cur.internal_ref || '' });
+    const pick = draft.assignee_id !== undefined ? draft.assignee_id : cur.assignee_id || '';
+    const options = [h('option', { value: '', selected: !pick }, '還沒指定')];
+    for (const p of people) options.push(h('option', { value: p.id, selected: p.id === pick }, p.display_name || p.email));
+    if (pick && !people.some((p) => p.id === pick)) options.push(h('option', { value: pick, selected: true }, '其他員工（維持不變）'));
+    const who = h('select', { id: 'issueAssignee' }, options);
+    const staffIds = people.map((p) => p.id);
+    const form = () => ({ internal_ref: ref.value, assignee_id: who.value });
+    fields.internal = () => { const f = form(); const { patch = {} } = issueInternalPatch(f, cur, staffIds); return Object.fromEntries(Object.keys(patch).map((k) => [k, f[k]])); };
+    const msg = h('div', { 'aria-live': 'polite' }, flash?.where === 'internal' ? note(flash.text, 'good') : null);
+    if (flash?.where === 'internal') flash = null;
+    const save = h('button', { class: 'btn block', type: 'button', onclick: (e) => run(e.currentTarget, msg, 'internal', async () => {
+      const { changed } = await ctx.api.setIssueInternal(i.id, form(), { seen: i, staffIds });
+      return changed.length ? { text: '已儲存（回報人看不到）。' } : { text: '內容沒有變，沒有送出。', reload: false };
+    }) }, '儲存內部處理');
+    return card('內部處理（只有 Endex 員工看得到）',
+      h('p', { class: 'muted' }, '對應到內部問題編號（issue log 的編號）和負責的人。回報人看不到這兩項；要讓對方知道已修正，填上面的「修正版本」。'),
+      h('label', { class: 'field' }, h('span', {}, '內部問題編號'), ref),
+      h('label', { class: 'field' }, h('span', {}, '負責人'), who),
+      people.length <= 1 ? h('p', { class: 'muted' }, '只有管理員看得到所有員工；其他員工只能指定自己。') : null,
       msg, h('div', { class: 'actions' }, save));
   }
 

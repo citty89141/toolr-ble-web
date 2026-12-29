@@ -122,13 +122,27 @@ function updateHint(fam) {
     h('p', {}, '我們還不確定這台車用哪一種工具更新，請先聯絡 Endex。'));
 }
 
+// Problems another vehicle of this batch reported and Endex marked fixed: shown on every vehicle of the batch.
+function batchFixesBlock(v) {
+  const list = (v.batchFixes || []).filter((f) => !f.thisVehicle);
+  if (!list.length) return null;
+  return [
+    h('h3', {}, '同一批的車回報過、已經修正的問題'),
+    h('ul', { class: 'list' }, list.map((f) => h('li', {}, h('a', { class: 'row', href: `#/issues/${encodeURIComponent(f.id)}` },
+      h('span', { class: 'row-main' }, h('strong', {}, f.title)), pill(`已在 ${f.version} 修正`, 'good'))))),
+    note(`這台車出廠韌體是 ${v.controller.fw || '（沒有資料）'}。比上面的修正版本舊的話，這台車也可能遇到同樣的問題，可以照「版本」一欄更新。`),
+  ];
+}
+
 function issuesCard(v) {
   return card('問題紀錄',
     v.reports.length
       ? h('ul', { class: 'list' }, v.reports.map((i) => h('li', {}, h('a', { class: 'row', href: `#/issues/${encodeURIComponent(i.id)}` },
-        h('span', { class: 'row-main' }, h('strong', {}, i.issue_phenomenon || i.category || '（未填寫）')), badge(i.status)))))
+        h('span', { class: 'row-main' }, h('strong', {}, i.issue_phenomenon || i.category || '（未填寫）')),
+        h('span', { class: 'row-tags' }, i.fixed_in_version ? pill(`已在 ${i.fixed_in_version} 修正`, 'good') : null, badge(i.status))))))
       : h('p', { class: 'muted' }, '這台車還沒有人回報過問題。'),
     h('p', { class: 'muted' }, `同一批（${v.vehicleModel}）共有 ${v.batchIssueCount} 筆回報。`),
+    batchFixesBlock(v),
     h('a', { class: 'btn primary block', href: `#/report?for=${encodeURIComponent(v.serial)}${v.sharedSerial ? `&c=${encodeURIComponent(v.componentId)}` : ''}` }, '回報這台車的問題'),
   );
 }

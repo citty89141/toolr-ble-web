@@ -164,6 +164,48 @@ export function issueReplyPatch(want = {}, current = {}) {
   return { patch };
 }
 
+/**
+ * The staff-only side of a report (table issue_internal, admin/endex only): the internal problem id (e.g. 'CAN-020')
+ * and who handles it. want: { internal_ref?, assignee_id? } ; current: the issue_internal row (or null).
+ * -> { patch } with only what really changes (text trimmed, blank becomes null), or { error }.
+ * staffIds (optional): the people the form offered; an assignee outside that list is refused.
+ */
+export const INTERNAL_REF_MAX = 40;
+export function issueInternalPatch(want = {}, current = {}, staffIds = null) {
+  const patch = {};
+  const cur = current || {};
+  if (want.internal_ref !== undefined) {
+    const v = String(want.internal_ref ?? '').trim() || null;
+    if (v && v.length > INTERNAL_REF_MAX) return { error: `內部問題編號太長（最多 ${INTERNAL_REF_MAX} 個字）。` };
+    if (v !== (String(cur.internal_ref ?? '').trim() || null)) patch.internal_ref = v;
+  }
+  if (want.assignee_id !== undefined) {
+    const v = want.assignee_id || null;
+    if (v && staffIds && !staffIds.includes(v) && v !== cur.assignee_id) return { error: '負責人要選 Endex 員工。' };
+    if (v !== (cur.assignee_id || null)) patch.assignee_id = v;
+  }
+  return { patch };
+}
+/** How the history page names an assignee: their name when this person may read it, else a neutral word. */
+export function assigneeLabel(id, people = []) {
+  if (!id) return null;
+  const p = people.find((m) => m.id === id);
+  return p ? (p.display_name || p.email) : '其他員工';
+}
+
+/**
+ * Reports of the same batch that staff marked fixed (fixed_in_version), for the history page:
+ * [{ id, title, version, thisVehicle }], newest first. The fixed version is a column every reader of the report
+ * already sees, so nothing staff-only gets out here.
+ */
+export function batchFixes(batchIssues = [], serial = '') {
+  return batchIssues
+    .filter((i) => String(i.fixed_in_version ?? '').trim())
+    .sort((a, b) => String(b.created_at_utc || '').localeCompare(String(a.created_at_utc || '')))
+    .map((i) => ({ id: i.id, title: i.issue_phenomenon || i.category || '（未填寫）', version: String(i.fixed_in_version).trim(),
+      thisVehicle: !!serial && i.target_sn === serial }));
+}
+
 /** Does an issue belong to the same batch as this controller row? */
 export function issueInBatch(issue, row) {
   if (issue.customer !== row.customer || issue.target_vehicle !== row.vehicle_model) return false;
@@ -412,6 +454,7 @@ export function buildVehicleView(i) {
     version: { state, latest, fixes },
     reports: i.vehicleIssues || [],
     batchIssueCount: (i.batchIssues || []).length,
+    batchFixes: batchFixes(i.batchIssues || [], i.serial),
     componentId: row.component_id,
     // more than one shipment has this serial: the page says so and offers the others
     sharedSerial: (i.candidates || []).length > 1,

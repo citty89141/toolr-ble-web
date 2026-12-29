@@ -4,7 +4,7 @@
 //                                 admin lists seen working as admin. Not yet tried: approving a member,
 //                                 a customer account, sending a report)
 // Functions here are the same in both modes.
-import { isDemoMode, buildVehicleView, pickBatch, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin, canDeleteRecording, issueReplyPatch, plainError } from './logic.js';
+import { isDemoMode, buildVehicleView, pickBatch, issueInBatch, normalizeSerial, isStaffMember, canOpenAdmin, canDeleteRecording, issueReplyPatch, issueInternalPatch, plainError } from './logic.js';
 import { planMemberChange, explainMemberError } from './admin-logic.js';
 import { createDemoImpl } from './api-demo.js';
 
@@ -66,6 +66,45 @@ export async function createApi(opts) {
         if (changed.length && !(await impl.updateIssue(id, patch))) throw new Error('沒有更新到任何資料（沒有權限，或這筆回報已不存在）。');
         return { changed };
       } catch (e) { throw new Error(plainError(e, '儲存失敗，請稍後再試。')); }
+    },
+    /**
+     * Staff set the internal problem id and the assignee of a report (table issue_internal; customers never read
+     * it). want: { internal_ref?, assignee_id? }; seen: the issue as the form showed it (only what was edited in
+     * the form is sent, like replyToIssue). staffIds: the people the form offered. Resolves to { changed }.
+     */
+    async setIssueInternal(id, want, { seen = null, staffIds = null } = {}) {
+      try {
+        if (!isStaffMember(await impl.getMember())) throw new Error('沒有權限：只有 Endex 員工可以填內部問題編號和負責人。');
+        let ask = want || {};
+        if (seen) {
+          const edited = issueInternalPatch(ask, seen.issue_internal, staffIds);
+          if (edited.error) throw new Error(edited.error);
+          ask = Object.fromEntries(Object.keys(edited.patch).map((k) => [k, want[k]]));
+          if (!Object.keys(ask).length) return { changed: [] };
+        }
+        const current = await impl.getIssue(id);
+        if (!current) throw new Error('找不到這筆回報（可能已經被刪除）。');
+        const { patch, error } = issueInternalPatch(ask, current.issue_internal, staffIds);
+        if (error) throw new Error(error);
+        const changed = Object.keys(patch);
+        if (changed.length && !(await impl.saveIssueInternal(id, patch, !!current.issue_internal))) {
+          throw new Error('沒有更新到任何資料（沒有權限，或這筆回報已不存在）。');
+        }
+        return { changed };
+      } catch (e) { throw new Error(plainError(e, '儲存失敗，請稍後再試。')); }
+    },
+    /**
+     * Who can be picked as assignee: the active Endex staff this person may read. An admin reads every member;
+     * other staff read only their own row (policy members_read_own), so for them the list is just themselves.
+     */
+    async listAssignees() {
+      const me = await impl.getMember();
+      if (!isStaffMember(me)) return [];
+      let rows = [];
+      try { rows = await impl.listMembers(); } catch { rows = []; }
+      const staff = rows.filter(isStaffMember);
+      if (!staff.some((m) => m.id === me.id)) staff.unshift(me);
+      return staff.map((m) => ({ id: m.id, display_name: m.display_name, email: m.email }));
     },
     /** A staff-only note on a report (never shown to the reporter). Errors are plain Chinese sentences. */
     async addIssueNote(id, body) {

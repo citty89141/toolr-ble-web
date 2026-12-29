@@ -132,6 +132,15 @@ export async function createSupabaseImpl({ config, storage, loc, history, create
     async updateIssue(id, patch) {
       return must(await sb.from('issues').update(patch).eq('id', id).select('id').maybeSingle());
     },
+    // Staff only (policy issue_internal_staff_all). One row per issue: UPDATE when it exists, else INSERT.
+    // Resolves to the issue id, or null when nothing was written.
+    async saveIssueInternal(id, patch, exists) {
+      const row = { ...patch, updated_at: new Date().toISOString() };
+      const q = exists
+        ? sb.from('issue_internal').update(row).eq('issue_id', id)
+        : sb.from('issue_internal').insert({ issue_id: id, ...row });
+      return must(await q.select('issue_id').maybeSingle())?.issue_id ?? null;
+    },
     // author_id is filled by the database (default auth.uid()); the policy requires it to be the caller.
     async addIssueNote(id, body) {
       must(await sb.from('issue_internal_notes').insert({ issue_id: id, body }));
