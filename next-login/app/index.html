@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#425563">
 <title>ToolR 工具</title>
-  <script type="module" crossorigin src="./assets/index-_FFnxhgm.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CNh9l2cZ.css">
+  <script type="module" crossorigin src="./assets/index-Cj0r4er8.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BqVcvp1l.css">
 </head>
 <body>
 <header>
@@ -20,6 +20,8 @@
 </header>
 
 <main>
+  <!-- 一鍵更新: an update that was not finished (js/update-view.js bar); every screen shows it -->
+  <button data-set="full" id="updBar" type="button" class="upd-bar" hidden></button>
   <!-- ===== 儀表板 ===== -->
   <div id="view-dash" class="view">
     <div id="connFail" class="notice notice-x" role="alert" hidden>
@@ -218,6 +220,9 @@
       <div id="pCust" class="view" hidden>
         <!-- ?cust for admin / Endex staff (cust-params.js staffPreview, PREVIEW_TEXT / PREVIEW_BACK) -->
         <p id="cpPreview" class="notice" hidden>員工預覽：這是客戶看到的參數頁。 <a id="cpPreviewBack" href="#">回完整參數頁</a></p>
+        <!-- 一鍵更新's screens (確認、進行中、完成、回到上一版、更新紀錄、失敗; drawn by js/update-view.js) take the panel while one is open -->
+        <div id="cpUpd" class="view upd" hidden></div>
+        <div id="cpMain" class="view">
         <p id="cpBusy" class="notice" hidden></p>
         <p id="cpWriteNote" class="notice" hidden></p>
         <div class="tune-head">
@@ -234,6 +239,7 @@
             <button id="cpUndo" type="button">還原</button>
             <button id="cpWrite" type="button" class="primary">寫入車輛</button>
           </div>
+        </div>
         </div>
       </div>
     </div>
