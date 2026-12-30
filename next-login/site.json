@@ -5,13 +5,13 @@
       "name": "ToolR App（錄製、參數、燒錄；測試：Google 登入）",
       "path": "app/",
       "repo": "toolsb_gattc_gatts app/",
-      "commit": "9322de3"
+      "commit": "8051490"
     },
     "param": {
       "name": "eBike Tool（電腦版）",
       "path": "param/",
-      "repo": "ebike-tool feat/fault-history (citty89141 fork)",
-      "commit": "08751e7",
+      "repo": "ebike-tool claude/enebdv21-param (local, not pushed)",
+      "commit": "482aa51",
       "version": "v1.5.23"
     },
     "analyzer": {
